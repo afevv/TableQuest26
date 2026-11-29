@@ -53,7 +53,7 @@ pico_set_program_version(Pico "0.1")
 
 # Modify the below lines to enable/disable output over UART/USB
 pico_enable_stdio_uart(Pico 0)
-pico_enable_stdio_usb(Pico 0)
+pico_enable_stdio_usb(Pico 1)
 
 # Add the standard library to the build
 target_link_libraries(Pico
@@ -69,6 +69,8 @@ target_link_libraries(Pico
         hardware_i2c
         hardware_pwm
         hardware_pio
+        pico_cyw43_arch_lwip_threadsafe_background
+        pico_lwip_mqtt
         )
 
 pico_add_extra_outputs(Pico)
