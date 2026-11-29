@@ -28,6 +28,14 @@ set(PICO_BOARD pico_w CACHE STRING "Board type")
 # Pull in Raspberry Pi Pico SDK (must be before project)
 include(pico_sdk_import.cmake)
 
+# Santiago's workaround (from his Santiago-MQTT branch): university-managed PCs may
+# block the unsigned prebuilt Pico tools. Set this environment variable to build
+# the host tools locally with MSVC instead.
+if(DEFINED ENV{TABLEQUEST_BUILD_PICO_TOOLS})
+    set(pioasm_DIR "${CMAKE_BINARY_DIR}/host-tools/pioasm")
+    set(PICO_NO_PICOTOOL 1 CACHE BOOL "Skip blocked prebuilt picotool" FORCE)
+endif()
+
 project(Pico C CXX ASM)
 
 # Initialise the Raspberry Pi Pico SDK
@@ -36,6 +44,9 @@ pico_sdk_init()
 # Add executable. Default name is the project name, version 0.1
 
 add_executable(Pico Pico.cpp )
+
+# Turns the LED's PIO program into ws2812.pio.h
+pico_generate_pio_header(Pico ${CMAKE_CURRENT_LIST_DIR}/ws2812.pio)
 
 pico_set_program_name(Pico "Pico")
 pico_set_program_version(Pico "0.1")
@@ -57,6 +68,7 @@ target_include_directories(Pico PRIVATE
 target_link_libraries(Pico 
         hardware_i2c
         hardware_pwm
+        hardware_pio
         )
 
 pico_add_extra_outputs(Pico)
