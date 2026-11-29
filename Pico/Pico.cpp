@@ -1,41 +1,71 @@
 // Pico.cpp - TableQuest Pico: starts every feature and runs them in the loop
-// Step 6 test: reads example website messages and shows "JSON OK" or "JSON FAIL" on the OLED.
-#include <cstring>
+// Step 7 test, no network yet:
+//   0 s: exercise quest (660 Hz short beeps + blue fade), 15 s: social quest (440 Hz long beeps + orange),
+//   30 s: reminder text, every minute: water alert. One button press clears everything.
 #include "pico/stdlib.h"
 #include "config.h"
-#include "oled.h"
-#include "json.h"
 #include "alertsettings.h"
+#include "oled.h"
+#include "buzzer.h"
+#include "rgbled.h"
+#include "button.h"
+#include "questalert.h"
+#include "wateralert.h"
+#include "reminderalert.h"
 
 // Global, not inside main(): the OLED buffers (2 KB) do not fit on the Pico's small main stack.
-static Oled oled;
 static AlertSettings settings;
-
-static bool jsonWorks() {
-    settings.readFrom("{\"mode\":\"light\",\"steadyLight\":false,\"waterMinutes\":53,\"waterMl\":350}");
-    bool ok = !settings.useSound() && settings.useLight() && !settings.steadyLight &&
-              settings.waterMinutes == 53 && settings.waterMl == 350;
-
-    // Missing keys and bad values keep the old settings
-    settings.readFrom("{\"mode\":\"both\",\"waterMinutes\":0}");
-    ok = ok && settings.useSound() && settings.useLight() && settings.waterMinutes == 53;
-
-    char text[81];
-    ok = ok && jsonText("{\"type\":\"reminder\",\"text\":\"Take your \\\"pill\\\"\"}", "text", text, sizeof(text)) &&
-         strcmp(text, "Take your \"pill\"") == 0;
-    ok = ok && !jsonText("{\"type\":\"quest\"}", "kind", text, sizeof(text));
-    return ok;
-}
+static Oled oled;
+static Buzzer buzzer;
+static RgbLed led;
+static Button button;
+static QuestAlert quest(buzzer, led, settings);
+static WaterAlert water(settings);
+static ReminderAlert reminder;
 
 int main() {
     stdio_init_all();
     oled.init();
-    bool ok = jsonWorks();
+    buzzer.init();
+    led.init();
+    button.init();
+
+    settings.steadyLight = false;  // test the slow fade and the blinking
+    settings.waterMinutes = 1;     // water alert every minute instead of every 45
+    water.init();
+
+    quest.start(QuestKind::Exercise);
+    bool socialStarted = false;
+    bool reminderStarted = false;
+    uint32_t bootMs = nowMs();
 
     while (true) {
+        uint32_t elapsed = nowMs() - bootMs;
+        if (!socialStarted && elapsed >= 15 * 1000) {
+            quest.start(QuestKind::Social);
+            socialStarted = true;
+        }
+        if (!reminderStarted && elapsed >= 30 * 1000) {
+            reminder.start("Take your pill and stretch your legs");
+            reminderStarted = true;
+        }
+
+        if (button.wasPressed()) {
+            quest.stop();
+            water.stop();
+            reminder.stop();
+        }
+
+        quest.update();
+        water.update();
+        reminder.update();
+
         oled.clear();
-        oled.drawCentered(28, ok ? "JSON OK" : "JSON FAIL", 2);
+        if (reminder.isShowing()) reminder.draw(oled);
+        else if (quest.isShowing()) quest.draw(oled);
+        else if (water.isShowing()) water.draw(oled);
         oled.show();
+
         sleep_ms(LOOP_MS);
     }
 }
