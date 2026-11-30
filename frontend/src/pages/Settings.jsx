@@ -1,3 +1,4 @@
+import AccountSettings from "../components/Settings/AccountSettings";
 import AlertSettings from "../components/Settings/AlertSettings";
 import ReminderSettings from "../components/Settings/ReminderSettings";
 import TableSimulator from "../components/Settings/TableSimulator";
@@ -16,6 +17,7 @@ function Settings({ questInterval, setQuestInterval }) {
           <AlertSettings questInterval={questInterval} setQuestInterval={setQuestInterval} />
           <WaterSettings />
           <ReminderSettings />
+          <AccountSettings />
         </div>
       </section>
     </div>
