@@ -10,9 +10,9 @@ function AboutUs() {
   return (
     <div className="flex min-h-screen">
       <Sidebar />
-      <section className="min-h-screen min-w-0 flex-1 bg-[#171717] px-6 py-8 text-slate-100 sm:px-10">
-        <div className="mx-auto max-w-3xl">
-          <h1 className="text-3xl font-bold text-[#8b5cf6]">About TableQuest</h1>
+      <section className="min-h-screen min-w-0 flex-1 bg-[#171717] p-6 text-slate-100">
+        <div className="max-w-3xl">
+          <h1 className="text-[#8b5cf6]/75 font-bold text-sm md:text-base lg:text-lg xl:text-xl">ABOUT TABLEQUEST</h1>
           <p className="mt-3 max-w-3xl leading-relaxed text-slate-300">
             Your LINAK desk reminds you to move, drink water and talk to colleagues.
             Every quest earns XP, and every centimetre your desk moves counts for
@@ -23,7 +23,7 @@ function AboutUs() {
             {steps.map((step, index) => (
               <li
                 key={step}
-                className="min-h-24 rounded-2xl bg-slate-50 p-4 text-slate-800"
+                className="min-h-24 rounded-2xl bg-[#262626] p-4 text-white"
               >
                 <span className="mb-2 flex size-9 items-center justify-center rounded-full bg-[#8b5cf6] font-bold text-white">
                   {index + 1}
