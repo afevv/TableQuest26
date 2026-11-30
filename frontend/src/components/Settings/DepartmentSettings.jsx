@@ -1,0 +1,43 @@
+import { DEPARTMENTS } from "../../data/departments";
+import { useDepartment } from "../../hooks/useDepartment";
+import SettingsCard from "./SettingsCard";
+
+function DepartmentSettings() {
+  const [department, setDepartment] = useDepartment();
+
+  return (
+    <SettingsCard title="Department Settings">
+      <label className="mt-4 block">
+        <span className="text-[13px] font-black">Department</span>
+        <div className="relative mt-2 sm:w-72">
+          <select
+            value={department}
+            onChange={(event) => setDepartment(event.target.value)}
+            className="h-12 w-full cursor-pointer appearance-none rounded-xl border border-slate-300 bg-white pl-4 pr-11 text-[15px] font-bold text-[#1d2a44] shadow-sm transition-colors hover:border-[#2d6fd6] hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2d6fd6]"
+          >
+            <option value="">None</option>
+            {DEPARTMENTS.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            className="pointer-events-none absolute right-4 top-1/2 size-5 -translate-y-1/2 fill-none stroke-[#2d6fd6] stroke-[2.5]"
+          >
+            <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </div>
+      </label>
+      <p className="mt-2 text-[13px] text-[#46536a]">
+        {department
+          ? `You are racing for ${department}.`
+          : "Choose a department to take part in the Department Race."}
+      </p>
+    </SettingsCard>
+  );
+}
+
+export default DepartmentSettings;

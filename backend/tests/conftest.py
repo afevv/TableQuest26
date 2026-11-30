@@ -1,6 +1,4 @@
-import json
 import os
-from pathlib import Path
 
 os.environ.setdefault("MONGO_URI", "mongodb://test")
 
@@ -15,9 +13,22 @@ from app.main import app
 
 USER_ID = ObjectId()
 CLERK_ID = "user_test123"
-GAME_CONFIG = json.loads(
-    (Path(__file__).parent.parent / "app" / "quests" / "game_config.json").read_text(encoding="utf-8")
-)
+# A small game config for tests, so they don't depend on the real one in the database.
+GAME_CONFIG = {
+    "levelXp": [100, 150, 200],
+    "settings": {
+        "alertMode": {"default": "both"},
+        "steadyLight": {"default": True},
+        "alertIntervalMin": {"default": 30, "min": 5, "max": 120},
+        "workStart": {"default": "09:00"},
+        "shiftHours": {"default": 8, "min": 1, "max": 12},
+        "water": {
+            "goalMl": {"default": 2500, "min": 500, "max": 5000},
+            "perAlertMl": {"default": 350, "min": 100, "max": 1000},
+            "glassSizeMl": {"default": 250, "min": 100, "max": 1000},
+        },
+    },
+}
 
 
 class FakeCursor:
@@ -74,10 +85,14 @@ def make_quest(slug, order, prerequisite):
 
 
 @pytest.fixture
-def client():
-    db = mongomock.MongoClient()["tablequest"]
+def db():
+    return mongomock.MongoClient()["tablequest"]
+
+
+@pytest.fixture
+def client(db):
     db.users.insert_one({"_id": USER_ID, "authId": CLERK_ID, "companyId": "Linak-067",
-                         "name": "Test User"})
+                         "name": "Test User", "role": "user"})
     db.gameConfig.insert_one({"_id": "default", **GAME_CONFIG})
     db.quests.insert_many([
         make_quest("table-lat-stretch", 1, None),
@@ -87,3 +102,10 @@ def client():
     app.dependency_overrides[get_clerk_id] = lambda: CLERK_ID
     yield TestClient(app)
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def admin_client(client, db):
+    """The same client, with the test user made an admin."""
+    db.users.update_one({"authId": CLERK_ID}, {"$set": {"role": "admin"}})
+    return client

@@ -4,7 +4,9 @@ import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from app.common import find_user
 from app.config import get_settings
+from app.db import get_db
 
 bearer = HTTPBearer(auto_error=False)
 
@@ -37,3 +39,18 @@ def get_clerk_id(creds: HTTPAuthorizationCredentials | None = Depends(bearer)) -
     if claims.get("azp") and claims["azp"] not in settings.cors_origins:
         raise _unauthorized()
     return claims["sub"]
+
+
+async def get_current_user(clerk_id: str = Depends(get_clerk_id), db=Depends(get_db)) -> dict:
+    """The signed-in user, found from the token. The frontend calls /auth/login first."""
+    user = await find_user(db, clerk_id)
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
+                            detail="User not found, call /auth/login first")
+    return user
+
+
+async def require_admin(user: dict = Depends(get_current_user)) -> dict:
+    if user.get("role") != "admin":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admins only")
+    return user

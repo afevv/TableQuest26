@@ -1,7 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from app.common import clean, find_user, now, total_xp
+from app.common import clean, now, total_xp
 from app.db import get_db
+from app.gateway.auth import get_current_user
 from app.quests.models import (
     CompleteRequest,
     CompleteResult,
@@ -44,9 +45,9 @@ async def get_quest(slug: str, db=Depends(get_db)):
     return clean(await db.quests.find_one({"slug": slug, "active": True}))
 
 
-@router.get("/users/{user_id}/quests/progress", response_model=QuestProgress)
-async def get_progress(user_id: str, type: QuestType = Query(...), db=Depends(get_db)):
-    user = await find_user(db, user_id)
+@router.get("/users/me/quests/progress", response_model=QuestProgress)
+async def get_progress(type: QuestType = Query(...), user=Depends(get_current_user),
+                       db=Depends(get_db)):
     quests = await _active_quests(db, type)
     completed = await _completed_slugs(db, user["_id"], type)
     next_quest = next((q for q in quests if q["slug"] not in completed), None)
@@ -58,11 +59,10 @@ async def get_progress(user_id: str, type: QuestType = Query(...), db=Depends(ge
     }
 
 
-@router.post("/users/{user_id}/quests/{slug}/complete", response_model=CompleteResult)
-async def complete_quest(user_id: str, slug: str, body: CompleteRequest | None = None,
-                         db=Depends(get_db)):
+@router.post("/users/me/quests/{slug}/complete", response_model=CompleteResult)
+async def complete_quest(slug: str, body: CompleteRequest | None = None,
+                         user=Depends(get_current_user), db=Depends(get_db)):
     body = body or CompleteRequest()
-    user = await find_user(db, user_id)
     quest = await db.quests.find_one({"slug": slug, "active": True})
 
     completed = await _completed_slugs(db, user["_id"], quest["type"])

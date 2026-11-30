@@ -66,6 +66,10 @@ class LoginRequest(BaseModel):
     name: str | None = None
 
 
+class DepartmentUpdate(BaseModel):
+    department: str | None  # None = not in any department
+
+
 class RoleUpdate(BaseModel):
     role: Literal["user", "admin"]
 
