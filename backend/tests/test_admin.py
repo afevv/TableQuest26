@@ -1,6 +1,6 @@
-from tests.conftest import USER_ID
+from tests.conftest import CLERK_ID
 
-USER = str(USER_ID)
+USER = CLERK_ID
 NEW_QUEST = {"slug": "neck-roll", "type": "exercise", "kind": "exercise", "title": "Neck roll",
              "xpReward": 10, "order": 3,
              "unit": {"id": "unit-1", "title": "Unit 1", "order": 1}}

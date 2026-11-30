@@ -9,12 +9,16 @@ import AboutUs from './pages/AboutUs'
 import AlarmToast from './components/AlarmToast'
 import { EXERCISE_PAGE_DATA } from './data/exercisePage'
 import { SOCIAL_PAGE_DATA } from './data/socialPage'
+import { useCurrentUser } from './hooks/useCurrentUser'
 import { useGameConfig } from './hooks/useGameConfig'
 import { useQuestProgress } from './hooks/useQuestProgress'
 import { useSavedNumber } from './hooks/useSavedState'
 
 function App() {
   const { alertIntervalMin } = useGameConfig().settings
+
+  // Registers the signed-in Clerk user in the backend. Its .id is the Clerk id; pass it down when pages need it.
+  useCurrentUser()
 
   // Minutes between quest alarms, changed in Settings. The Pico quest scheduler should use it too.
   const [questInterval, setQuestInterval] = useSavedNumber(

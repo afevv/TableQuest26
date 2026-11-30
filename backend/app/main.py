@@ -11,6 +11,8 @@ from app.quests.router import router as quests_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # One Mongo user per Clerk account (sparse: old users without authId are allowed).
+    await get_db().users.create_index("authId", unique=True, sparse=True)
     yield
     await close_client()
 

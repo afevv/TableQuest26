@@ -49,9 +49,8 @@ class Reminder(ReminderIn):
 
 
 class User(BaseModel):
-    id: str
-    companyId: str
-    authId: str | None = None
+    id: str  # Clerk user id
+    companyId: str | None = None
     name: str
     avatarUrl: str | None = None
     role: Literal["user", "admin"] = "user"
@@ -64,7 +63,7 @@ class User(BaseModel):
 
 
 class LoginRequest(BaseModel):
-    companyId: str
+    name: str | None = None
 
 
 class RoleUpdate(BaseModel):

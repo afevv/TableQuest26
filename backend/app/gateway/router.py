@@ -1,8 +1,10 @@
 from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException, status
+from pymongo import ReturnDocument
 
-from app.common import clean, find_user, user_out
+from app.common import clean, find_user, now, user_out
 from app.db import get_db
+from app.gateway.auth import get_clerk_id
 from app.quests.progression import default_values, get_game_config
 from app.gateway.models import (
     AdminQuest,
@@ -24,10 +26,21 @@ async def get_config(db=Depends(get_db)):
 
 
 @router.post("/auth/login", response_model=User)
-async def login(body: LoginRequest, db=Depends(get_db)):
-    user = await db.users.find_one({"companyId": body.companyId.strip()})
-    if user is None:
-        raise HTTPException(status_code=404, detail="Unknown company ID")
+async def login(body: LoginRequest | None = None, clerk_id: str = Depends(get_clerk_id),
+                db=Depends(get_db)):
+    """Called by the frontend after a Clerk sign-in/sign-up. Creates the user on first login."""
+    body = body or LoginRequest()
+    user = await db.users.find_one_and_update(
+        {"authId": clerk_id},
+        {"$setOnInsert": {
+            "authId": clerk_id,
+            "name": body.name or "TableQuest user",
+            "role": "user",  # new users are never admins; change it with /admin/users/{id}/role
+            "createdAt": now(),
+        }},
+        upsert=True,
+        return_document=ReturnDocument.AFTER,
+    )
     return await user_out(db, user)
 
 
@@ -67,9 +80,10 @@ async def add_reminder(user_id: str, body: ReminderIn, db=Depends(get_db)):
 @router.put("/users/{user_id}/reminders/{reminder_id}", response_model=Reminder)
 async def update_reminder(user_id: str, reminder_id: str, body: ReminderIn,
                           db=Depends(get_db)):
+    user = await find_user(db, user_id)
     rid = ObjectId(reminder_id)
     await db.users.update_one(
-        {"_id": ObjectId(user_id), "reminders._id": rid},
+        {"_id": user["_id"], "reminders._id": rid},
         {"$set": {f"reminders.$.{k}": v for k, v in body.model_dump().items()}},
     )
     return {"id": reminder_id, **body.model_dump()}
@@ -78,9 +92,10 @@ async def update_reminder(user_id: str, reminder_id: str, body: ReminderIn,
 @router.delete("/users/{user_id}/reminders/{reminder_id}",
                status_code=status.HTTP_204_NO_CONTENT)
 async def delete_reminder(user_id: str, reminder_id: str, db=Depends(get_db)):
+    user = await find_user(db, user_id)
     rid = ObjectId(reminder_id)
     await db.users.update_one(
-        {"_id": ObjectId(user_id), "reminders._id": rid},
+        {"_id": user["_id"], "reminders._id": rid},
         {"$pull": {"reminders": {"_id": rid}}},
     )
 
