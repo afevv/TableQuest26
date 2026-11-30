@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useSavedState } from "../../hooks/useSavedState";
 import ToggleSwitch from "../ToggleSwitch";
 import SettingsCard from "./SettingsCard";
@@ -28,6 +29,10 @@ function ReminderSettings() {
   const [reminders, setReminders] = useSavedState("tablequest-reminders", [], (saved) =>
     Array.isArray(saved) ? saved : []
   );
+
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("tablequest:reminders-change", { detail: { reminders } }));
+  }, [reminders]);
 
   function addReminder(event) {
     event.preventDefault();

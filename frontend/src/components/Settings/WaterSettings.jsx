@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSavedNumber } from "../../hooks/useSavedState";
 import Counter from "./Counter";
 import SettingsCard from "./SettingsCard";
@@ -102,6 +102,14 @@ function WaterSettings() {
   const alertCount = Math.ceil(dailyGoal / perReminder);
   const alertMinutes = Math.round((shiftHours * 60) / alertCount);
   const hourlyIntake = (alertCount * perReminder) / shiftHours;
+
+  useEffect(() => {
+    window.dispatchEvent(
+      new CustomEvent("tablequest:water-change", {
+        detail: { waterMinutes: alertMinutes, waterMl: perReminder },
+      })
+    );
+  }, [alertMinutes, perReminder]);
 
   const glassCount = Math.ceil(dailyGoal / glassSize);
   const glassSummary = getGlassSummary(dailyGoal, glassSize);
