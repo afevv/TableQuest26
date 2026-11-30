@@ -1,4 +1,5 @@
-import { Routes, Route, Navigate } from 'react-router'
+import { Routes, Route, Navigate, Outlet } from 'react-router'
+import { Show } from '@clerk/react'
 import Introduction from './pages/Introduction'
 import Home from './pages/Home'
 import DepartmentRace from './pages/DepartmentRace'
@@ -32,20 +33,22 @@ function App() {
       </div>
       <Routes>
         <Route path="/" element={<Introduction />} />
-        <Route path="/home" element={<Home exercise={exercise} social={social} />} />
-        <Route path="/exercise" element={<Navigate to="/home?mode=exercise" replace />} />
-        <Route path="/social" element={<Navigate to="/home?mode=social" replace />} />
-        <Route path="/department-race" element={<DepartmentRace />} />
-        <Route path="/space-journey" element={<SpaceJourney />} />
-        <Route path="/progress" element={<Navigate to="/space-journey" replace />} />
-        <Route
-          path="/settings"
-          element={
-            <Settings questInterval={questInterval} setQuestInterval={setQuestInterval} />
-          }
-        />
-        <Route path="/reminders" element={<Navigate to="/settings" replace />} />
-        <Route path="/about-us" element={<AboutUs />} />
+        <Route element={<Show when="signed-in" fallback={<Navigate to="/" replace />}><Outlet /></Show>}>
+          <Route path="/home" element={<Home exercise={exercise} social={social} />} />
+          <Route path="/exercise" element={<Navigate to="/home?mode=exercise" replace />} />
+          <Route path="/social" element={<Navigate to="/home?mode=social" replace />} />
+          <Route path="/department-race" element={<DepartmentRace />} />
+          <Route path="/space-journey" element={<SpaceJourney />} />
+          <Route path="/progress" element={<Navigate to="/space-journey" replace />} />
+          <Route
+            path="/settings"
+            element={
+              <Settings questInterval={questInterval} setQuestInterval={setQuestInterval} />
+            }
+          />
+          <Route path="/reminders" element={<Navigate to="/settings" replace />} />
+          <Route path="/about-us" element={<AboutUs />} />
+        </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </>
