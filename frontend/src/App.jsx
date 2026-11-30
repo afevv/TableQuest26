@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Routes, Route, Navigate } from 'react-router'
 import Introduction from './pages/Introduction'
 import Home from './pages/Home'
@@ -11,8 +12,11 @@ import { SOCIAL_PAGE_DATA } from './data/socialPage'
 import { ALARM_MINUTES } from './data/questSettings'
 import { useQuestProgress } from './hooks/useQuestProgress'
 import { useSavedNumber } from './hooks/useSavedState'
+import { startPicoBridge } from './utils/picoBridge'
 
 function App() {
+  useEffect(() => startPicoBridge(), [])
+
   // Minutes between quest alarms, changed in Settings. The Pico quest scheduler should use it too.
   const [questInterval, setQuestInterval] = useSavedNumber(
     'tablequest-quest-interval', ALARM_MINUTES.start, ALARM_MINUTES.min, ALARM_MINUTES.max,
