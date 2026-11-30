@@ -12,8 +12,7 @@ class Unit(BaseModel):
     emoji: str | None = None
 
 
-class Quest(BaseModel):
-    id: str
+class QuestBase(BaseModel):
     slug: str
     type: QuestType
     kind: Literal["exercise", "social", "trophy"]
@@ -27,6 +26,10 @@ class Quest(BaseModel):
     order: int
     prerequisiteSlug: str | None = None
     requiresDeskLowering: bool = False
+
+
+class Quest(QuestBase):
+    id: str
 
 
 class PathUnit(Unit):

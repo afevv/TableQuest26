@@ -5,9 +5,12 @@ from app.common import clean, find_user, user_out
 from app.db import get_db
 from app.quests.progression import default_values, get_game_config
 from app.gateway.models import (
+    AdminQuest,
     LoginRequest,
+    QuestIn,
     Reminder,
     ReminderIn,
+    RoleUpdate,
     User,
     UserSettings,
 )
@@ -80,3 +83,68 @@ async def delete_reminder(user_id: str, reminder_id: str, db=Depends(get_db)):
         {"_id": ObjectId(user_id), "reminders._id": rid},
         {"$pull": {"reminders": {"_id": rid}}},
     )
+
+
+# --- Admin ---
+# TODO: protect these with a require_admin dependency once real auth exists.
+
+async def _user_or_404(db, user_id: str) -> dict:
+    user = await find_user(db, user_id)
+    if user is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    return user
+
+
+@router.get("/admin/users", response_model=list[User])
+async def list_users(db=Depends(get_db)):
+    return [await user_out(db, user) for user in await db.users.find().to_list()]
+
+
+@router.put("/admin/users/{user_id}/role", response_model=User)
+async def set_role(user_id: str, body: RoleUpdate, db=Depends(get_db)):
+    user = await _user_or_404(db, user_id)
+    await db.users.update_one({"_id": user["_id"]}, {"$set": {"role": body.role}})
+    return await user_out(db, {**user, "role": body.role})
+
+
+@router.delete("/admin/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_user(user_id: str, db=Depends(get_db)):
+    user = await _user_or_404(db, user_id)
+    await db.users.delete_one({"_id": user["_id"]})
+
+
+@router.get("/admin/quests", response_model=list[AdminQuest])
+async def list_all_quests(db=Depends(get_db)):
+    return clean(await db.quests.find().to_list())
+
+
+@router.post("/admin/quests", response_model=AdminQuest, status_code=status.HTTP_201_CREATED)
+async def create_quest(body: QuestIn, db=Depends(get_db)):
+    if await db.quests.find_one({"slug": body.slug}):
+        raise HTTPException(status_code=409, detail="Slug already exists")
+    quest = body.model_dump()
+    await db.quests.insert_one(quest)
+    return clean(quest)
+
+
+@router.put("/admin/quests/{slug}", response_model=AdminQuest)
+async def update_quest(slug: str, body: QuestIn, db=Depends(get_db)):
+    quest = await db.quests.find_one({"slug": slug})
+    if quest is None:
+        raise HTTPException(status_code=404, detail="Quest not found")
+    await db.quests.update_one({"_id": quest["_id"]}, {"$set": body.model_dump()})
+    return clean({"_id": quest["_id"], **body.model_dump()})
+
+
+@router.delete("/admin/quests/{slug}", status_code=status.HTTP_204_NO_CONTENT)
+async def deactivate_quest(slug: str, db=Depends(get_db)):
+    """Soft delete: keeps questLogs pointing at a valid quest."""
+    result = await db.quests.update_one({"slug": slug}, {"$set": {"active": False}})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Quest not found")
+
+
+@router.put("/admin/config")
+async def replace_config(body: dict, db=Depends(get_db)):
+    await db.gameConfig.replace_one({"_id": "default"}, body, upsert=True)
+    return await get_game_config(db)

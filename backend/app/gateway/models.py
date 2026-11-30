@@ -3,6 +3,8 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from app.quests.models import QuestBase
+
 
 class WaterSettings(BaseModel):
     goalMl: int
@@ -63,3 +65,15 @@ class User(BaseModel):
 
 class LoginRequest(BaseModel):
     companyId: str
+
+
+class RoleUpdate(BaseModel):
+    role: Literal["user", "admin"]
+
+
+class QuestIn(QuestBase):
+    active: bool = True
+
+
+class AdminQuest(QuestIn):
+    id: str

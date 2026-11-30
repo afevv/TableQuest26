@@ -47,6 +47,12 @@ class FakeCollection:
     async def update_one(self, *args):
         return self.c.update_one(*args)
 
+    async def replace_one(self, *args, **kwargs):
+        return self.c.replace_one(*args, **kwargs)
+
+    async def delete_one(self, *args):
+        return self.c.delete_one(*args)
+
 
 class FakeDatabase:
     def __init__(self, db):
