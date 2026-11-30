@@ -32,14 +32,14 @@ function DepartmentRace() {
   return (
     <div className="flex min-h-screen">
       <Sidebar />
-      <section className="relative min-h-screen min-w-0 flex-1 p-6 bg-[#262626]">
+      <section className="relative min-h-screen min-w-0 flex-1 p-6 bg-[#171717]">
         <div inert={!department} className={department ? "" : "pointer-events-none select-none blur-sm"}>
           <DepartmentRace_Header/>
 
-          <DepartmentRace_Toggle value={view} onChange={setView} />
-          {view === "departments" ? <DepartmentRace_Leaderboard /> : <DepartmentRace_MemberLeaderBoard />}
+          <DepartmentRace_Toggle value={view} onChange={setView} teamName={department} />
+          {view === "departments" ? <DepartmentRace_Leaderboard /> : <DepartmentRace_MemberLeaderBoard teamName={department} />}
 
-          <DepartmentRace_Footer/>
+          <DepartmentRace_Footer teamName={department} />
         </div>
 
         {!department && <ChooseDepartmentCard />}

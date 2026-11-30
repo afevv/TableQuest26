@@ -24,7 +24,6 @@ function TabLabel({ tab: { label, icon, theme }, isActive }) {
 
 function Home({ exercise, social }) {
   const [searchParams, setSearchParams] = useSearchParams();
-  // A link can ask for a tab; otherwise the last open tab is kept.
   const isSocial = (searchParams.get("mode") ?? getSavedHomeTab()) === "social";
   const mode = isSocial ? "social" : "exercise";
 
@@ -38,10 +37,10 @@ function Home({ exercise, social }) {
     <div className="flex min-h-screen">
       <Sidebar homeMode={mode} />
       <main className="min-h-screen min-w-0 flex-1 bg-[#171717] text-white">
-        <header className="mx-auto flex max-w-[1160px] flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-8 lg:px-10">
+        <header className="flex flex-wrap items-center justify-between gap-4 p-6">
           <div>
-            <h1 className="text-2xl font-bold leading-tight">Home</h1>
-            <p className="mt-1 text-sm text-slate-300">Choose a quest path.</p>
+            <h1 className="text-white/75 font-bold text-sm md:text-base lg:text-lg xl:text-xl">HOME</h1>
+            <p className="mt-1 text-base md:text-lg text-white">Choose a quest path</p>
           </div>
           <div
             role="group"

@@ -3,13 +3,13 @@ const OPTIONS = [
   { value: "team", label: "Your team" },
 ]
 
-function DepartmentRace_Toggle({ value, onChange }) {
+function DepartmentRace_Toggle({ value, onChange, teamName }) {
   const activeIndex = OPTIONS.findIndex((option) => option.value === value)
 
   return (
     <div
       role="tablist"
-      className="relative mt-6 grid w-full max-w-xs grid-cols-2 rounded-3xl bg-[#171717] p-1"
+      className="relative mt-6 grid w-full max-w-xs grid-cols-2 rounded-3xl bg-[#262626] p-1"
     >
       <span
         aria-hidden="true"
@@ -29,7 +29,7 @@ function DepartmentRace_Toggle({ value, onChange }) {
               isActive ? "text-white" : "text-neutral-400 hover:text-neutral-200"
             }`}
           >
-            {option.label}
+            {option.value === "team" ? teamName || option.label : option.label}
           </button>
         )
       })}
