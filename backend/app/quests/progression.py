@@ -1,18 +1,20 @@
-"""Level rules. Same as the frontend (src/data/questSettings.js and
-src/utils/getLevelFromXp.js): the user collects total XP, and the level is
-worked out from it. LEVEL_XP[i] is the XP needed to leave level i + 1;
-levels after the list cost the same as the last one."""
-LEVEL_XP = [50, 50, 70, 70, 90, 90, 120, 120, 300]
+async def get_game_config(db) -> dict:
+    return await db.gameConfig.find_one({"_id": "default"}, {"_id": 0})
 
 
-def needed_xp(level: int) -> int:
-    return LEVEL_XP[level - 1] if level <= len(LEVEL_XP) else LEVEL_XP[-1]
+def default_values(node: dict):
+    if "default" in node:
+        return node["default"]
+    return {key: default_values(value) for key, value in node.items()}
 
 
-def level_from_xp(total_xp: int) -> dict:
-    """Turn total XP into {level, xp inside that level, xp needed for the next}."""
+def needed_xp(level: int, level_xp: list[int]) -> int:
+    return level_xp[level - 1] if level <= len(level_xp) else level_xp[-1]
+
+
+def level_from_xp(total_xp: int, level_xp: list[int]) -> dict:
     level, xp = 1, total_xp
-    while xp >= needed_xp(level):
-        xp -= needed_xp(level)
+    while xp >= needed_xp(level, level_xp):
+        xp -= needed_xp(level, level_xp)
         level += 1
-    return {"totalXp": total_xp, "level": level, "xp": xp, "needed": needed_xp(level)}
+    return {"totalXp": total_xp, "level": level, "xp": xp, "needed": needed_xp(level, level_xp)}

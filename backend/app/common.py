@@ -1,25 +1,15 @@
-"""Small helpers shared by all services."""
 from datetime import datetime
+from typing import get_args
 from zoneinfo import ZoneInfo
 
 from bson import ObjectId
-from fastapi import HTTPException
 
 from app.config import get_settings
-
-TIME_PATTERN = r"^([01]\d|2[0-3]):[0-5]\d$"  # "HH:MM", 24h
-
-
-def to_object_id(value: str, what: str = "id") -> ObjectId:
-    """Turn a text id from the URL into a MongoDB ObjectId, or answer 400."""
-    if not ObjectId.is_valid(value):
-        raise HTTPException(status_code=400, detail=f"Invalid {what}: {value}")
-    return ObjectId(value)
+from app.quests.models import QuestType
+from app.quests.progression import default_values, get_game_config, level_from_xp
 
 
 def clean(value):
-    """Make a MongoDB document safe to send as JSON:
-    ObjectId -> str and "_id" -> "id" (also inside lists and sub-documents)."""
     if isinstance(value, ObjectId):
         return str(value)
     if isinstance(value, list):
@@ -33,13 +23,20 @@ def now() -> datetime:
     return datetime.now(ZoneInfo(get_settings().timezone))
 
 
-def work_day() -> str:
-    """Today's date as "YYYY-MM-DD" in the office time zone."""
-    return now().date().isoformat()
+async def find_user(db, user_id: str) -> dict:
+    return await db.users.find_one({"_id": ObjectId(user_id)})
 
 
-async def get_user_or_404(db, user_id: str) -> dict:
-    user = await db.users.find_one({"_id": to_object_id(user_id, "user id")})
-    if user is None:
-        raise HTTPException(status_code=404, detail="User not found")
-    return user
+def total_xp(user: dict, quest_type: str) -> int:
+    return (user.get("progress", {}).get(quest_type) or {}).get("totalXp", 0)
+
+
+async def user_out(db, user: dict) -> dict:
+    config = await get_game_config(db)
+    out = clean(user)
+    out.setdefault("settings", default_values(config["settings"]))
+    out["progress"] = {
+        quest_type: level_from_xp(total_xp(user, quest_type), config["levelXp"])
+        for quest_type in get_args(QuestType)
+    }
+    return out

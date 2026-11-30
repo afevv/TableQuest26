@@ -1,10 +1,12 @@
 import { getLevelFromXp } from "../utils/getLevelFromXp";
+import { useGameConfig } from "./useGameConfig";
 import { useQuestAlarm } from "./useQuestAlarm";
 import { useSavedState } from "./useSavedState";
 
 // All the progress logic for one path. Quests are done in order,
 // so the next node is simply the first one that is not completed.
 export function useQuestProgress(data, alarmMinutes) {
+  const { levelXp } = useGameConfig();
   const nodes = data.units.flatMap((unit) => unit.nodes);
   const [completedIds, setCompletedIds] = useSavedState(`${data.id}-completed`, []);
   const [totalXp, setTotalXp] = useSavedState(`${data.id}-xp`, () =>
@@ -39,7 +41,7 @@ export function useQuestProgress(data, alarmMinutes) {
     isUnlocked,
     completedIds,
     alarm,
-    progress: getLevelFromXp(totalXp),
+    progress: getLevelFromXp(totalXp, levelXp),
     addXp,
     completeNext,
   };

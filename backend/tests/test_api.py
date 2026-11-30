@@ -16,6 +16,5 @@ def test_complete_quest_gives_xp(client):
 
 
 def test_locked_quest_is_refused(client):
-    # chest-opener comes after table-lat-stretch on the path
     res = client.post(f"/users/{USER}/quests/chest-opener/complete")
     assert res.status_code == 409

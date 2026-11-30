@@ -1,18 +1,21 @@
-"""Test setup: the API uses a fake in-memory database (mongomock),
-so the tests never touch the real Atlas data."""
+import json
 import os
+from pathlib import Path
 
 os.environ.setdefault("MONGO_URI", "mongodb://test")
 
-import mongomock  # noqa: E402
-import pytest  # noqa: E402
-from bson import ObjectId  # noqa: E402
-from fastapi.testclient import TestClient  # noqa: E402
+import mongomock
+import pytest
+from bson import ObjectId
+from fastapi.testclient import TestClient
 
-from app.db import get_db  # noqa: E402
-from app.main import app  # noqa: E402
+from app.db import get_db
+from app.main import app
 
 USER_ID = ObjectId()
+GAME_CONFIG = json.loads(
+    (Path(__file__).parent.parent / "app" / "quests" / "game_config.json").read_text(encoding="utf-8")
+)
 
 
 class FakeCursor:
@@ -28,7 +31,6 @@ class FakeCursor:
 
 
 class FakeCollection:
-    """mongomock is not async, so this wraps it with async methods."""
 
     def __init__(self, collection):
         self.c = collection
@@ -64,6 +66,7 @@ def make_quest(slug, order, prerequisite):
 def client():
     db = mongomock.MongoClient()["tablequest"]
     db.users.insert_one({"_id": USER_ID, "companyId": "Linak-067", "name": "Test User"})
+    db.gameConfig.insert_one({"_id": "default", **GAME_CONFIG})
     db.quests.insert_many([
         make_quest("table-lat-stretch", 1, None),
         make_quest("chest-opener", 2, "table-lat-stretch"),
