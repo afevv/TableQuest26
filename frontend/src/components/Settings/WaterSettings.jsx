@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useGameConfig } from "../../hooks/useGameConfig";
 import { useSavedNumber } from "../../hooks/useSavedState";
 import Counter from "./Counter";
 import SettingsCard from "./SettingsCard";
@@ -17,11 +18,12 @@ function getGlassSummary(dailyGoal, glassSize) {
 }
 
 function GlassSizeField({ glassSize, onChange }) {
+  const { glassSizeMl } = useGameConfig().settings.water;
   const [isEditing, setIsEditing] = useState(false);
 
   function changeSize(event) {
     const size = Number(event.target.value);
-    if (size >= 50 && size <= 1000) onChange(size);
+    if (size >= glassSizeMl.min && size <= glassSizeMl.max) onChange(size);
   }
 
   if (!isEditing) {
@@ -43,9 +45,9 @@ function GlassSizeField({ glassSize, onChange }) {
       <input
         aria-label="Glass size in millilitres"
         type="number"
-        min="50"
-        max="1000"
-        step="50"
+        min={glassSizeMl.min}
+        max={glassSizeMl.max}
+        step={glassSizeMl.step}
         value={glassSize}
         onChange={changeSize}
         onBlur={() => setIsEditing(false)}
@@ -93,10 +95,20 @@ function HydrationWarning({ perReminder, hourlyIntake, shiftHours }) {
 }
 
 function WaterSettings() {
-  const [dailyGoal, setDailyGoal] = useSavedNumber("tablequest-daily-goal", 2500, 100, 10000);
-  const [perReminder, setPerReminder] = useSavedNumber("tablequest-per-reminder", 350, 50, 1000);
-  const [shiftHours, setShiftHours] = useSavedNumber("tablequest-working-hours", 8, 1, 16);
-  const [glassSize, setGlassSize] = useSavedNumber("tablequest-glass-size", 300, 50, 1000);
+  const { shiftHours: hours, water } = useGameConfig().settings;
+  const { goalMl, perAlertMl, glassSizeMl } = water;
+  const [dailyGoal, setDailyGoal] = useSavedNumber(
+    "tablequest-daily-goal", goalMl.default, goalMl.min, goalMl.max,
+  );
+  const [perReminder, setPerReminder] = useSavedNumber(
+    "tablequest-per-reminder", perAlertMl.default, perAlertMl.min, perAlertMl.max,
+  );
+  const [shiftHours, setShiftHours] = useSavedNumber(
+    "tablequest-working-hours", hours.default, hours.min, hours.max,
+  );
+  const [glassSize, setGlassSize] = useSavedNumber(
+    "tablequest-glass-size", glassSizeMl.default, glassSizeMl.min, glassSizeMl.max,
+  );
 
   // Pico water alarm mapping: use this calculated schedule to trigger water alerts on the OLED.
   const alertCount = Math.ceil(dailyGoal / perReminder);
@@ -123,8 +135,8 @@ function WaterSettings() {
           unit="ml"
           value={dailyGoal}
           onChange={setDailyGoal}
-          step={100}
-          min={100}
+          step={goalMl.step}
+          min={goalMl.min}
         />
         <Counter
           title="Per alert"
@@ -132,8 +144,8 @@ function WaterSettings() {
           unit="ml"
           value={perReminder}
           onChange={setPerReminder}
-          step={50}
-          min={50}
+          step={perAlertMl.step}
+          min={perAlertMl.min}
         />
         <Counter
           title="Working hours today"
@@ -141,9 +153,9 @@ function WaterSettings() {
           unit="h"
           value={shiftHours}
           onChange={setShiftHours}
-          step={1}
-          min={1}
-          max={16}
+          step={hours.step}
+          min={hours.min}
+          max={hours.max}
         />
       </div>
 

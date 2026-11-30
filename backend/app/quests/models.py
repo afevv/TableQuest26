@@ -1,35 +1,35 @@
-"""Data classes for the quest service (quests + questLogs collections)."""
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 QuestType = Literal["exercise", "social"]
 
 
 class Unit(BaseModel):
-    """A stage of the path, e.g. "Stage 1 · Reach"."""
     id: str
     title: str
     order: int
     emoji: str | None = None
 
 
-class Quest(BaseModel):
-    id: str
+class QuestBase(BaseModel):
     slug: str
     type: QuestType
     kind: Literal["exercise", "social", "trophy"]
     title: str
     description: str = ""
-    alternative: str | None = None      # easier version, e.g. from the chair
+    alternative: str | None = None
     guideSteps: list[str] = []
-    muscleWiki: str | None = None       # exercise guide link
-    durationMin: int | None = None
-    xpReward: int = 0                   # same for every quest in a stage, 0 for trophies
+    muscleWiki: str | None = None
+    xpReward: int = 0
     unit: Unit
     order: int
     prerequisiteSlug: str | None = None
     requiresDeskLowering: bool = False
+
+
+class Quest(QuestBase):
+    id: str
 
 
 class PathUnit(Unit):
@@ -37,7 +37,6 @@ class PathUnit(Unit):
 
 
 class QuestPath(BaseModel):
-    """The whole path for one page, grouped by stage like the frontend data files."""
     type: QuestType
     units: list[PathUnit]
 
@@ -45,20 +44,19 @@ class QuestPath(BaseModel):
 class LevelInfo(BaseModel):
     totalXp: int
     level: int
-    xp: int        # XP inside the current level
-    needed: int    # XP needed to leave the current level
+    xp: int
+    needed: int
 
 
 class QuestProgress(BaseModel):
-    """What the website needs to draw the path: done nodes and the next one."""
     type: QuestType
-    completed: list[str]   # slugs, in path order
-    current: str | None    # the next node to do (quests are done in order)
+    completed: list[str]
+    current: str | None
     level: LevelInfo
 
 
 class CompleteRequest(BaseModel):
-    moodRating: int | None = Field(default=None, ge=1, le=5)  # FR-11
+    moodRating: int | None = None
 
 
 class CompleteResult(BaseModel):

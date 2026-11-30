@@ -10,17 +10,24 @@ import AboutUs from './pages/AboutUs'
 import AlarmToast from './components/AlarmToast'
 import { EXERCISE_PAGE_DATA } from './data/exercisePage'
 import { SOCIAL_PAGE_DATA } from './data/socialPage'
-import { ALARM_MINUTES } from './data/questSettings'
+import { useCurrentUser } from './hooks/useCurrentUser'
+import { useGameConfig } from './hooks/useGameConfig'
 import { useQuestProgress } from './hooks/useQuestProgress'
 import { useSavedNumber } from './hooks/useSavedState'
 import { startPicoBridge } from './utils/picoBridge'
 
 function App() {
+  const { alertIntervalMin } = useGameConfig().settings
+
+  // Registers the signed-in Clerk user in the backend. Its .id is the Clerk id; pass it down when pages need it.
+  useCurrentUser()
+
+  // Connects to the Pico over MQTT.
   useEffect(() => startPicoBridge(), [])
 
   // Minutes between quest alarms, changed in Settings. The Pico quest scheduler should use it too.
   const [questInterval, setQuestInterval] = useSavedNumber(
-    'tablequest-quest-interval', ALARM_MINUTES.start, ALARM_MINUTES.min, ALARM_MINUTES.max,
+    'tablequest-quest-interval', alertIntervalMin.default, alertIntervalMin.min, alertIntervalMin.max,
   )
 
   // Kept here so the alarms ring on every page.

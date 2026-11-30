@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ALARM_MINUTES } from "../../data/questSettings";
+import { useGameConfig } from "../../hooks/useGameConfig";
 import { useSavedState } from "../../hooks/useSavedState";
 import ToggleSwitch from "../ToggleSwitch";
 import Counter from "./Counter";
@@ -78,6 +78,7 @@ function QuestOutput({ title, text }) {
 }
 
 function AlertSettings({ questInterval, setQuestInterval }) {
+  const { alertIntervalMin } = useGameConfig().settings;
   const [alertMode, setAlertMode] = useState(getSavedAlertMode);
   // When enabled, the Pico should keep the LED steady during light alerts instead of flashing.
   const [steadyLight, setSteadyLight] = useSavedState("tablequest-steady-light", true);
@@ -131,9 +132,9 @@ function AlertSettings({ questInterval, setQuestInterval }) {
           unit="min"
           value={questInterval}
           onChange={setQuestInterval}
-          step={ALARM_MINUTES.step}
-          min={ALARM_MINUTES.min}
-          max={ALARM_MINUTES.max}
+          step={alertIntervalMin.step}
+          min={alertIntervalMin.min}
+          max={alertIntervalMin.max}
         />
         <QuestOutput title="Physical quests" text="Sound 1 · blue LED pulse" />
         <QuestOutput title="Social quests" text="Sound 2 · orange LED pulse" />

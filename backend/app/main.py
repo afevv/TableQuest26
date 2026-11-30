@@ -1,8 +1,6 @@
-"""TableQuest backend. Start with:  uvicorn app.main:app --reload
-Interactive docs: http://localhost:8000/docs"""
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
@@ -13,6 +11,8 @@ from app.quests.router import router as quests_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # One Mongo user per Clerk account (sparse: old users without authId are allowed).
+    await get_db().users.create_index("authId", unique=True, sparse=True)
     yield
     await close_client()
 
@@ -29,11 +29,7 @@ app.add_middleware(
 
 @app.get("/health", tags=["system"])
 async def health(db=Depends(get_db)):
-    """Checks that the API is running and can reach the database."""
-    try:
-        await db.command("ping")
-    except Exception as error:  # noqa: BLE001 - report any connection problem
-        raise HTTPException(status_code=503, detail=f"Database not reachable: {error}")
+    await db.command("ping")
     return {"status": "ok", "database": "connected"}
 
 
