@@ -1,25 +1,13 @@
 import rocket from "../../assets/space/rocket.svg"
-import { MILESTONE_ICONS, formatDistance } from "../../data/milestones"
-
-function getLevelFromXp(milestones, traveled) {
-  const n = milestones.length
-  const reached = milestones.findLastIndex((m) => traveled >= m.distance)
-
-  if (reached === -1) return (traveled / milestones[0].distance) * (0.5 / n) * 100
-  if (reached === n - 1) return 100
-
-  const from = milestones[reached].distance
-  const to = milestones[reached + 1].distance
-  const fraction = Math.log(traveled / from) / Math.log(to / from)
-  return ((reached + 0.5 + fraction) / n) * 100
-}
+import { formatDistance, getMilestoneProgress } from "../../../../controller/space/milestones"
+import { MILESTONE_ICONS } from "../../data/milestones"
 
 function Planet({ id, name }) {
   return <img src={MILESTONE_ICONS[id]} alt={name} className="w-12 h-12" />
 }
 
 function MilestoneBar({ milestones, traveled }) {
-  const progress = getLevelFromXp(milestones, traveled)
+  const progress = getMilestoneProgress(milestones, traveled)
 
   return (
     <div className="card bg-[#262626] w-full shadow-md mt-10 rounded-3xl">

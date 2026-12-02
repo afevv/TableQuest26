@@ -1,4 +1,4 @@
-import { formatDistance, getLastStop, getNextStop } from "../../data/milestones"
+import { formatDistance, getLastStop, getNextStop } from "../../../../controller/space/milestones"
 
 function SpaceJourney_footer({ milestones, traveled, teamName }) {
     const lastStop = getLastStop(milestones, traveled)

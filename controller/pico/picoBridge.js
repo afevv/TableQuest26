@@ -1,17 +1,17 @@
 import mqtt from "mqtt";
+import { getWaterPlan } from "../water/waterPlan";
 
 const BROKER_URL = import.meta.env.VITE_MQTT_URL ?? "ws://localhost:9001";
 const DESK_TOPIC = `tablequest/${import.meta.env.VITE_DESK_ID ?? "desk-01"}`;
 const REMINDER_CHECK_MS = 15 * 1000;
 const REMINDER_MAX_CHARS = 80;
 
-function toPicoSettings({ alertMode, steadyLight, shiftHours, water }) {
-  const alertCount = Math.ceil(water.goalMl / water.perAlertMl);
+function toPicoSettings(settings) {
   return {
-    mode: alertMode,
-    steadyLight,
-    waterMinutes: Math.round((shiftHours * 60) / alertCount),
-    waterMl: water.perAlertMl,
+    mode: settings.alertMode,
+    steadyLight: settings.steadyLight,
+    waterMinutes: getWaterPlan(settings).alertMinutes,
+    waterMl: settings.water.perAlertMl,
   };
 }
 

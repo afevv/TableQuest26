@@ -1,4 +1,4 @@
-import { formatDistance } from "../../data/milestones"
+import { formatDistance } from "../../../../controller/space/milestones"
 
 function RaceRows({ rows, goal, highlightId }) {
   return (

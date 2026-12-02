@@ -1,19 +1,8 @@
 import { useState } from "react";
+import { getWaterPlan } from "../../../../controller/water/waterPlan";
 import Counter from "./Counter";
 import SettingsCard from "./SettingsCard";
 import WaterGlass from "./WaterGlass";
-
-// Amounts above this (in ml) show the hydration warning.
-const SAFE_LIMIT_ML = 1000;
-
-function getGlassSummary(dailyGoal, glassSize) {
-  const fullGlasses = Math.floor(dailyGoal / glassSize);
-  const partialGlassMl = dailyGoal % glassSize;
-
-  if (partialGlassMl === 0) return `${fullGlasses} full glasses`;
-  if (fullGlasses === 0) return `${dailyGoal} ml in 1 glass`;
-  return `${fullGlasses} full + ${partialGlassMl} ml in a partial glass`;
-}
 
 function GlassSizeField({ glassSize, limit, onChange }) {
   const [isEditing, setIsEditing] = useState(false);
@@ -57,8 +46,8 @@ function GlassSizeField({ glassSize, limit, onChange }) {
   );
 }
 
-function HydrationWarning({ perReminder, hourlyIntake, shiftHours }) {
-  if (perReminder <= SAFE_LIMIT_ML && hourlyIntake <= SAFE_LIMIT_ML) return null;
+function HydrationWarning({ plan: { isAlertTooBig, isHourlyTooBig, hourlyIntake }, perReminder, shiftHours }) {
+  if (!isAlertTooBig && !isHourlyTooBig) return null;
 
   return (
     <div
@@ -67,8 +56,8 @@ function HydrationWarning({ perReminder, hourlyIntake, shiftHours }) {
     >
       <p className="font-black">Scientific hydration reminder</p>
       <p className="mt-1">
-        {perReminder > SAFE_LIMIT_ML && <>Each reminder is {perReminder} ml. </>}
-        {hourlyIntake > SAFE_LIMIT_ML && (
+        {isAlertTooBig && <>Each reminder is {perReminder} ml. </>}
+        {isHourlyTooBig && (
           <>
             The plan averages {Math.round(hourlyIntake)} ml per hour over your {shiftHours}-hour
             shift.{" "}
@@ -96,13 +85,8 @@ function WaterSettings({ settings, limits, onChange }) {
   const { goalMl: dailyGoal, perAlertMl: perReminder, glassSizeMl: glassSize } = water;
   const changeWater = (changes) => onChange({ water: { ...water, ...changes } });
 
-  // Pico water alarm mapping: use this calculated schedule to trigger water alerts on the OLED.
-  const alertCount = Math.ceil(dailyGoal / perReminder);
-  const alertMinutes = Math.round((shiftHours * 60) / alertCount);
-  const hourlyIntake = (alertCount * perReminder) / shiftHours;
-
-  const glassCount = Math.ceil(dailyGoal / glassSize);
-  const glassSummary = getGlassSummary(dailyGoal, glassSize);
+  const plan = getWaterPlan(settings);
+  const { alertCount, alertMinutes, glassSummary, glassFills } = plan;
 
   return (
     <SettingsCard title="Water">
@@ -144,12 +128,8 @@ function WaterSettings({ settings, limits, onChange }) {
         aria-label={`Daily goal represented by ${glassSummary}`}
         className="mt-4 flex min-h-12 flex-wrap items-end gap-1.5"
       >
-        {Array.from({ length: glassCount }, (_, index) => (
-          <WaterGlass
-            key={index}
-            index={index}
-            fillPercent={(Math.min(glassSize, dailyGoal - index * glassSize) / glassSize) * 100}
-          />
+        {glassFills.map((fillPercent, index) => (
+          <WaterGlass key={index} index={index} fillPercent={fillPercent} />
         ))}
       </div>
       <div className="mt-1 grid h-10 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 text-xs text-neutral-400">
@@ -177,11 +157,7 @@ function WaterSettings({ settings, limits, onChange }) {
         </p>
       </div>
 
-      <HydrationWarning
-        perReminder={perReminder}
-        hourlyIntake={hourlyIntake}
-        shiftHours={shiftHours}
-      />
+      <HydrationWarning plan={plan} perReminder={perReminder} shiftHours={shiftHours} />
     </SettingsCard>
   );
 }
