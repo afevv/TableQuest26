@@ -14,9 +14,15 @@ import { ALARM_MINUTES } from './data/questSettings'
 import { useQuestProgress } from './hooks/useQuestProgress'
 import { useSavedNumber } from './hooks/useSavedState'
 import { startPicoBridge } from './utils/picoBridge'
+import { useBackend } from './controller/useBackend'
+
+function Loading() {
+  return <p className="min-h-screen bg-[#171717] p-6 text-white">Loading…</p>
+}
 
 function App() {
   useEffect(() => startPicoBridge(), [])
+  const backend = useBackend()
 
   // Minutes between quest alarms, changed in Settings. The Pico quest scheduler should use it too.
   const [questInterval, setQuestInterval] = useSavedNumber(
@@ -35,7 +41,13 @@ function App() {
       </div>
       <Routes>
         <Route path="/" element={<Introduction />} />
-        <Route element={<Show when="signed-in" fallback={<Navigate to="/" replace />}><Outlet /></Show>}>
+        <Route
+          element={
+            <Show when="signed-in" fallback={<Navigate to="/" replace />}>
+              {backend.isLoading ? <Loading /> : <Outlet />}
+            </Show>
+          }
+        >
           <Route path="/home" element={<Home exercise={exercise} social={social} />} />
           <Route path="/exercise" element={<Navigate to="/home?mode=exercise" replace />} />
           <Route path="/social" element={<Navigate to="/home?mode=social" replace />} />
