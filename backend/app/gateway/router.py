@@ -1,20 +1,20 @@
 from bson import ObjectId
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 from pymongo import ReturnDocument
 
-from app.common import clean, find_user, now, user_out
+from app.common import clean, now, user_out
 from app.db import get_db
 from app.gateway.auth import get_clerk_id, get_current_user, require_admin
-from app.quests.models import Colleague, Quest, QuestIn
-from app.quests.progression import get_game_config
+from app.quests.models import Colleague, PathProgress
+from app.quests.progression import completed_ids, get_game_config, level_from_xp, total_xp
 from app.gateway.models import (
     DepartmentUpdate,
     LoginRequest,
     Reminder,
     ReminderIn,
-    RoleUpdate,
     User,
     UserSettings,
+    XpRequest,
 )
 
 router = APIRouter(tags=["gateway"])
@@ -95,67 +95,11 @@ async def delete_reminder(reminder_id: str, user=Depends(get_current_user), db=D
     )
 
 
-admin = APIRouter(prefix="/admin", dependencies=[Depends(require_admin)])
-
-
-async def _user_or_404(db, user_id: str) -> dict:
-    user = await find_user(db, user_id)
-    if user is None:
-        raise HTTPException(status_code=404, detail="User not found")
-    return user
-
-
-@admin.get("/users", response_model=list[User])
-async def list_users(db=Depends(get_db)):
-    return [await user_out(db, user) for user in await db.users.find().to_list()]
-
-
-@admin.put("/users/{user_id}/role", response_model=User)
-async def set_role(user_id: str, body: RoleUpdate, db=Depends(get_db)):
-    user = await _user_or_404(db, user_id)
-    await db.users.update_one({"_id": user["_id"]}, {"$set": {"role": body.role}})
-    return await user_out(db, {**user, "role": body.role})
-
-
-@admin.delete("/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_user(user_id: str, db=Depends(get_db)):
-    user = await _user_or_404(db, user_id)
-    await db.users.delete_one({"_id": user["_id"]})
-
-
-@admin.get("/quests", response_model=list[Quest])
-async def list_all_quests(db=Depends(get_db)):
-    return clean(await db.quests.find().to_list())
-
-
-@admin.post("/quests", response_model=Quest, status_code=status.HTTP_201_CREATED)
-async def create_quest(body: Quest, db=Depends(get_db)):
-    if await db.quests.find_one({"_id": body.id}):
-        raise HTTPException(status_code=409, detail="Quest id already exists")
-    quest = body.model_dump()
-    quest["_id"] = quest.pop("id")
-    await db.quests.insert_one(quest)
-    return clean(quest)
-
-
-@admin.put("/quests/{quest_id}", response_model=Quest)
-async def update_quest(quest_id: str, body: QuestIn, db=Depends(get_db)):
-    result = await db.quests.update_one({"_id": quest_id}, {"$set": body.model_dump()})
-    if result.matched_count == 0:
-        raise HTTPException(status_code=404, detail="Quest not found")
-    return {"id": quest_id, **body.model_dump()}
-
-
-@admin.delete("/quests/{quest_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def deactivate_quest(quest_id: str, db=Depends(get_db)):
-    result = await db.quests.update_one({"_id": quest_id}, {"$set": {"active": False}})
-    if result.matched_count == 0:
-        raise HTTPException(status_code=404, detail="Quest not found")
-
-
-@admin.put("/config")
-async def replace_config(body: dict, db=Depends(get_db)):
-    await db.gameConfig.replace_one({"_id": "default"}, body, upsert=True)
-
-
-router.include_router(admin)
+@router.post("/admin/xp", response_model=PathProgress)
+async def add_xp(body: XpRequest, user=Depends(require_admin), db=Depends(get_db)):
+    new_total = total_xp(user, body.path) + body.amount
+    await db.users.update_one({"_id": user["_id"]},
+                              {"$set": {f"progress.{body.path}.totalXp": new_total}})
+    level_xp = (await get_game_config(db))["levelXp"]
+    return {"completedIds": await completed_ids(db, user["_id"], body.path),
+            **level_from_xp(new_total, level_xp)}

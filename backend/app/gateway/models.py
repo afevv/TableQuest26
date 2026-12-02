@@ -4,7 +4,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from app.desk.models import Desk
-from app.quests.models import PathProgress
+from app.quests.models import PathKind, PathProgress
 
 
 class WaterSettings(BaseModel):
@@ -66,5 +66,6 @@ class DepartmentUpdate(BaseModel):
     department: str | None
 
 
-class RoleUpdate(BaseModel):
-    role: Literal["user", "admin"]
+class XpRequest(BaseModel):
+    path: PathKind
+    amount: int

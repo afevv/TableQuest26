@@ -5,13 +5,6 @@ from pydantic import BaseModel
 PathKind = Literal["exercise", "social"]
 
 
-class Unit(BaseModel):
-    id: str
-    title: str
-    emoji: str | None = None
-    order: int
-
-
 class NodeBase(BaseModel):
     kind: Literal["exercise", "social", "trophy"]
     label: str
@@ -24,17 +17,6 @@ class NodeBase(BaseModel):
 
 
 class Node(NodeBase):
-    id: str
-
-
-class QuestIn(NodeBase):
-    path: PathKind
-    unit: Unit
-    order: int
-    active: bool = True
-
-
-class Quest(QuestIn):
     id: str
 
 
