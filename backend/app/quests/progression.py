@@ -1,3 +1,5 @@
+from pymongo import ReturnDocument
+
 PATHS = ("exercise", "social")
 
 
@@ -44,3 +46,13 @@ async def path_progress(db, user: dict, path: str, level_xp: list[int]) -> dict:
         "completedIds": await completed_ids(db, user["_id"], path),
         **level_from_xp(total_xp(user, path), level_xp),
     }
+
+
+async def add_xp(db, user_id, path: str, amount: int) -> dict:
+    user = await db.users.find_one_and_update(
+        {"_id": user_id},
+        {"$inc": {f"progress.{path}.totalXp": amount}},
+        return_document=ReturnDocument.AFTER,
+    )
+    config = await get_game_config(db)
+    return await path_progress(db, user, path, config["levelXp"])

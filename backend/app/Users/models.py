@@ -44,7 +44,6 @@ class Reminder(ReminderIn):
 
 class User(BaseModel):
     id: str
-    companyId: str | None
     name: str
     avatarUrl: str | None
     role: Literal["user", "admin"]
@@ -52,7 +51,6 @@ class User(BaseModel):
     settings: UserSettings
     progress: Progress
     desk: Desk
-    device: Device | None
     reminders: list[Reminder]
     createdAt: datetime
 

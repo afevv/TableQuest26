@@ -1,12 +1,12 @@
 from bson import ObjectId
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter
 from pymongo import ReturnDocument
 
-from app.common import clean, user_out
-from app.db import get_db
-from app.Users.auth import get_clerk_id, get_current_user, new_user, require_admin
+from app.common import to_json, user_response
+from app.db import Database
 from app.quests.models import Colleague, PathProgress
-from app.quests.progression import completed_ids, get_game_config, level_from_xp, total_xp
+from app.quests.progression import add_xp, get_game_config
+from app.Users.auth import Admin, ClerkId, CurrentUser, new_user
 from app.Users.models import (
     DepartmentUpdate,
     LoginRequest,
@@ -17,84 +17,91 @@ from app.Users.models import (
     XpRequest,
 )
 
-router = APIRouter(tags=["gateway"])
+router = APIRouter(tags=["users"])
 
 
 @router.get("/config")
-async def get_config(db=Depends(get_db)):
+async def get_config(db: Database):
     return await get_game_config(db)
 
 
 @router.post("/login", response_model=User)
-async def login(body: LoginRequest | None = None, clerk_id: str = Depends(get_clerk_id),
-                db=Depends(get_db)):
-    body = body or LoginRequest()
+async def login(profile: LoginRequest, clerk_id: ClerkId, db: Database):
     config = await get_game_config(db)
+    user_if_new = new_user(clerk_id, profile.name, profile.avatarUrl, config)
     user = await db.users.find_one_and_update(
         {"authId": clerk_id},
-        {"$setOnInsert": new_user(clerk_id, body.name, body.avatarUrl, config)},
+        {"$setOnInsert": user_if_new},
         upsert=True,
         return_document=ReturnDocument.AFTER,
     )
-    return await user_out(db, user)
+    return await user_response(db, user)
 
 
 @router.get("/me", response_model=User)
-async def get_me(user=Depends(get_current_user), db=Depends(get_db)):
-    return await user_out(db, user)
+async def get_me(user: CurrentUser, db: Database):
+    return await user_response(db, user)
 
 
 @router.get("/users", response_model=list[Colleague])
-async def list_colleagues(user=Depends(get_current_user), db=Depends(get_db)):
-    users = await db.users.find({"_id": {"$ne": user["_id"]}}).to_list()
-    return [{"id": u.get("authId") or str(u["_id"]), "name": u["name"]} for u in users]
+async def list_colleagues(user: CurrentUser, db: Database):
+    other_users = await db.users.find({"_id": {"$ne": user["_id"]}}).to_list()
+    colleagues = []
+    for other in other_users:
+        colleagues.append({"id": other["authId"], "name": other["name"]})
+    return colleagues
 
 
 @router.put("/me/settings", response_model=UserSettings)
-async def save_settings(body: UserSettings, user=Depends(get_current_user), db=Depends(get_db)):
-    await db.users.update_one({"_id": user["_id"]}, {"$set": {"settings": body.model_dump()}})
-    return body
+async def save_settings(settings: UserSettings, user: CurrentUser, db: Database):
+    await db.users.update_one(
+        {"_id": user["_id"]},
+        {"$set": {"settings": settings.model_dump()}},
+    )
+    return settings
 
 
 @router.put("/me/department", response_model=User)
-async def set_department(body: DepartmentUpdate, user=Depends(get_current_user),
-                         db=Depends(get_db)):
-    await db.users.update_one({"_id": user["_id"]}, {"$set": {"department": body.department}})
-    return await user_out(db, {**user, "department": body.department})
+async def set_department(change: DepartmentUpdate, user: CurrentUser, db: Database):
+    await db.users.update_one(
+        {"_id": user["_id"]},
+        {"$set": {"department": change.department}},
+    )
+    user["department"] = change.department
+    return await user_response(db, user)
 
 
-@router.post("/me/reminders", response_model=Reminder, status_code=status.HTTP_201_CREATED)
-async def add_reminder(body: ReminderIn, user=Depends(get_current_user), db=Depends(get_db)):
-    reminder = {"_id": ObjectId(), **body.model_dump()}
-    await db.users.update_one({"_id": user["_id"]}, {"$push": {"reminders": reminder}})
-    return clean(reminder)
+@router.post("/me/reminders", response_model=Reminder, status_code=201)
+async def add_reminder(new_reminder: ReminderIn, user: CurrentUser, db: Database):
+    reminder = new_reminder.model_dump()
+    reminder["_id"] = ObjectId()
+    await db.users.update_one(
+        {"_id": user["_id"]},
+        {"$push": {"reminders": reminder}},
+    )
+    return to_json(reminder)
 
 
 @router.put("/me/reminders/{reminder_id}", response_model=Reminder)
-async def update_reminder(reminder_id: str, body: ReminderIn, user=Depends(get_current_user),
-                          db=Depends(get_db)):
-    rid = ObjectId(reminder_id)
+async def update_reminder(reminder_id: str, changes: ReminderIn, user: CurrentUser,
+                          db: Database):
+    reminder = changes.model_dump()
+    reminder["_id"] = ObjectId(reminder_id)
     await db.users.update_one(
-        {"_id": user["_id"], "reminders._id": rid},
-        {"$set": {f"reminders.$.{k}": v for k, v in body.model_dump().items()}},
+        {"_id": user["_id"], "reminders._id": reminder["_id"]},
+        {"$set": {"reminders.$": reminder}},
     )
-    return {"id": reminder_id, **body.model_dump()}
+    return to_json(reminder)
 
 
-@router.delete("/me/reminders/{reminder_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_reminder(reminder_id: str, user=Depends(get_current_user), db=Depends(get_db)):
-    rid = ObjectId(reminder_id)
+@router.delete("/me/reminders/{reminder_id}", status_code=204)
+async def delete_reminder(reminder_id: str, user: CurrentUser, db: Database):
     await db.users.update_one(
-        {"_id": user["_id"], "reminders._id": rid},
-        {"$pull": {"reminders": {"_id": rid}}},
+        {"_id": user["_id"]},
+        {"$pull": {"reminders": {"_id": ObjectId(reminder_id)}}},
     )
 
 
 @router.post("/admin/xp", response_model=PathProgress)
-async def add_xp(body: XpRequest, user=Depends(require_admin), db=Depends(get_db)):
-    new_total = total_xp(user, body.path) + body.amount
-    await db.users.update_one({"_id": user["_id"]},
-                              {"$set": {f"progress.{body.path}.totalXp": new_total}})
-    level_xp = (await get_game_config(db))["levelXp"]
-    return {"completedIds": await completed_ids(db, user["_id"], body.path),
-            **level_from_xp(new_total, level_xp)}
+async def give_xp(request: XpRequest, admin: Admin, db: Database):
+    return await add_xp(db, admin["_id"], request.path, request.amount)

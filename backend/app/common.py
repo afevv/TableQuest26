@@ -7,13 +7,13 @@ from app.config import get_settings
 from app.quests.progression import PATHS, get_game_config, path_progress
 
 
-def clean(value):
+def to_json(value):
     if isinstance(value, ObjectId):
         return str(value)
     if isinstance(value, list):
-        return [clean(v) for v in value]
+        return [to_json(v) for v in value]
     if isinstance(value, dict):
-        return {("id" if k == "_id" else k): clean(v) for k, v in value.items()}
+        return {("id" if k == "_id" else k): to_json(v) for k, v in value.items()}
     return value
 
 
@@ -25,9 +25,9 @@ async def find_user(db, user_id: str) -> dict:
     return await db.users.find_one({"authId": user_id})
 
 
-async def user_out(db, user: dict) -> dict:
+async def user_response(db, user: dict) -> dict:
     config = await get_game_config(db)
-    out = clean(user)
+    out = to_json(user)
     out["id"] = out.pop("authId", None) or out["id"]
     out["progress"] = {
         path: await path_progress(db, user, path, config["levelXp"]) for path in PATHS

@@ -1,4 +1,5 @@
 from functools import lru_cache
+from typing import Annotated
 
 import jwt
 from fastapi import Depends, HTTPException, status
@@ -68,3 +69,8 @@ async def require_admin(user: dict = Depends(get_current_user)) -> dict:
     if user["role"] != "admin":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admins only")
     return user
+
+
+ClerkId = Annotated[str, Depends(get_clerk_id)]
+CurrentUser = Annotated[dict, Depends(get_current_user)]
+Admin = Annotated[dict, Depends(require_admin)]

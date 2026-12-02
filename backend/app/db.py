@@ -1,3 +1,6 @@
+from typing import Annotated, Any
+
+from fastapi import Depends
 from pymongo import AsyncMongoClient
 
 from app.config import get_settings
@@ -14,6 +17,9 @@ def get_client() -> AsyncMongoClient:
 
 def get_db():
     return get_client()[get_settings().mongo_db]
+
+
+Database = Annotated[Any, Depends(get_db)]
 
 
 async def close_client() -> None:

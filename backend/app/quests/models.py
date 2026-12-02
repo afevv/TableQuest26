@@ -43,7 +43,6 @@ class PathProgress(BaseModel):
 
 
 class CompleteRequest(BaseModel):
-    moodRating: int | None = None
     colleagueId: str | None = None
 
 

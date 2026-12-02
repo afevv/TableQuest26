@@ -1,74 +1,96 @@
 from datetime import timedelta
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, HTTPException
 
-from app.common import clean, find_user, now
-from app.db import get_db
-from app.Users.auth import get_current_user
+from app.common import find_user, now, to_json
+from app.db import Database
 from app.quests.models import CompleteRequest, PathKind, PathProgress, People, QuestPath
-from app.quests.progression import (
-    active_quests,
-    completed_ids,
-    get_game_config,
-    level_from_xp,
-    total_xp,
-)
+from app.quests.progression import active_quests, add_xp, completed_ids, get_game_config
+from app.Users.auth import CurrentUser
 
 router = APIRouter(tags=["quests"])
 
 
 @router.get("/paths/{path}", response_model=QuestPath)
-async def get_path(path: PathKind, db=Depends(get_db)):
+async def get_path(path: PathKind, db: Database):
     config = await get_game_config(db)
-    units: dict[str, dict] = {}
+    path_info = config["paths"][path]
+
+    units = {}
     for quest in await active_quests(db, path):
-        unit = quest["unit"]
-        units.setdefault(unit["id"], {**unit, "nodes": []})["nodes"].append(clean(quest))
-    return {"kind": path, **config["paths"][path], "units": list(units.values())}
+        unit_id = quest["unit"]["id"]
+        if unit_id not in units:
+            units[unit_id] = quest["unit"].copy()
+            units[unit_id]["nodes"] = []
+        units[unit_id]["nodes"].append(to_json(quest))
+
+    return {
+        "kind": path,
+        "title": path_info["title"],
+        "levels": path_info["levels"],
+        "units": list(units.values()),
+    }
 
 
 @router.post("/me/quests/{quest_id}/complete", response_model=PathProgress)
-async def complete_quest(quest_id: str, body: CompleteRequest | None = None,
-                         user=Depends(get_current_user), db=Depends(get_db)):
-    body = body or CompleteRequest()
+async def complete_quest(quest_id: str, details: CompleteRequest, user: CurrentUser,
+                         db: Database):
     quest = await db.quests.find_one({"_id": quest_id, "active": True})
+    if quest is None:
+        raise HTTPException(status_code=404, detail="Quest not found")
+
     path = quest["path"]
     done = await completed_ids(db, user["_id"], path)
-    next_quest = next((q for q in await active_quests(db, path) if q["_id"] not in done), None)
+
+    next_quest = None
+    for candidate in await active_quests(db, path):
+        if candidate["_id"] not in done:
+            next_quest = candidate
+            break
+
     if next_quest is None or next_quest["_id"] != quest_id:
         raise HTTPException(status_code=409, detail="Quest is locked or already completed")
 
-    xp = quest.get("xpReward", 0)
     timestamp = now()
     await db.questLogs.insert_one({
-        "userId": user["_id"], "questId": quest_id, "path": path, "label": quest["label"],
-        "status": "completed", "xpAwarded": xp, "workDay": timestamp.date().isoformat(),
-        "completedAt": timestamp, "moodRating": body.moodRating,
-        "colleagueId": body.colleagueId,
+        "userId": user["_id"],
+        "questId": quest_id,
+        "path": path,
+        "label": quest["label"],
+        "status": "completed",
+        "xpAwarded": quest["xpReward"],
+        "workDay": timestamp.date().isoformat(),
+        "completedAt": timestamp,
+        "colleagueId": details.colleagueId,
     })
 
-    new_total = total_xp(user, path) + xp
-    await db.users.update_one({"_id": user["_id"]},
-                              {"$set": {f"progress.{path}.totalXp": new_total}})
-    level_xp = (await get_game_config(db))["levelXp"]
-    return {"completedIds": [*done, quest_id], **level_from_xp(new_total, level_xp)}
+    return await add_xp(db, user["_id"], path, quest["xpReward"])
 
 
 @router.get("/me/people", response_model=People)
-async def get_people(user=Depends(get_current_user), db=Depends(get_db)):
+async def get_people(user: CurrentUser, db: Database):
     today = now().date()
-    week_start = (today - timedelta(days=today.weekday())).isoformat()
-    last_week_start = (today - timedelta(days=today.weekday() + 7)).isoformat()
+    this_monday = (today - timedelta(days=today.weekday())).isoformat()
+    last_monday = (today - timedelta(days=today.weekday() + 7)).isoformat()
+
     logs = await db.questLogs.find({
-        "userId": user["_id"], "colleagueId": {"$ne": None},
-        "workDay": {"$gte": last_week_start},
+        "userId": user["_id"],
+        "colleagueId": {"$ne": None},
+        "workDay": {"$gte": last_monday},
     }).to_list()
 
-    this_week = {log["colleagueId"] for log in logs if log["workDay"] >= week_start}
-    last_week = {log["colleagueId"] for log in logs if log["workDay"] < week_start}
+    this_week = set()
+    last_week = set()
+    for log in logs:
+        if log["workDay"] >= this_monday:
+            this_week.add(log["colleagueId"])
+        else:
+            last_week.add(log["colleagueId"])
+
     people = []
     for colleague_id in sorted(this_week):
         colleague = await find_user(db, colleague_id)
-        if colleague:
+        if colleague is not None:
             people.append({"id": colleague_id, "name": colleague["name"]})
+
     return {"people": people, "lastWeekCount": len(last_week)}
