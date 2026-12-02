@@ -1,6 +1,7 @@
 import os
 
 os.environ.setdefault("MONGO_URI", "mongodb://test")
+os.environ.setdefault("CLERK_ISSUER", "https://clerk.test")
 
 import mongomock
 import pytest
