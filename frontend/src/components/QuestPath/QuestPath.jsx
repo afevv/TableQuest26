@@ -48,6 +48,7 @@ function QuestPath({ quests, colleagues, children }) {
           <PlayerLevelHud
             progress={quests.progress}
             levels={data.levels}
+            onAddXp={quests.isAdmin ? quests.addTestXp : undefined}
           />
         </header>
 

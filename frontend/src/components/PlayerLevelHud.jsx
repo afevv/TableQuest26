@@ -35,13 +35,15 @@ function PlayerLevelHud({ progress: { level, xp, needed }, levels, onAddXp }) {
               {needed - xp} XP to level {level + 1}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onAddXp}
-            className="shrink-0 rounded-lg bg-(--accent-soft) px-2.5 py-1.5 text-[11px] font-bold text-(--accent-dark) transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-(--accent)"
-          >
-            + Add XP
-          </button>
+          {onAddXp && (
+            <button
+              type="button"
+              onClick={onAddXp}
+              className="shrink-0 rounded-lg bg-(--accent-soft) px-2.5 py-1.5 text-[11px] font-bold text-(--accent-dark) transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-(--accent)"
+            >
+              + Add XP
+            </button>
+          )}
         </div>
         <progress
           aria-label="XP to next level"

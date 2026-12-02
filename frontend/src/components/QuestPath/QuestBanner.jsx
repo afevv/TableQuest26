@@ -3,7 +3,7 @@ import Countdown from "./Countdown";
 
 // The colored box at the top: current quest, countdown and Guide button.
 function QuestBanner({ quests, stage, canOpenGuide, onOpenGuide }) {
-  const { data, nextNode, isUnlocked, alarm } = quests;
+  const { data, nextNode, isUnlocked, isAdmin, alarm } = quests;
 
   return (
     <div className="flex items-start justify-between gap-4 rounded-2xl border-b-4 border-(--accent-dark) bg-(--accent) p-5 shadow-lg sm:p-6">
@@ -20,13 +20,15 @@ function QuestBanner({ quests, stage, canOpenGuide, onOpenGuide }) {
             <span>
               ⏰ Unlocks in <Countdown until={alarm.ringsAt} />
             </span>
-            <button
-              type="button"
-              onClick={alarm.ringNow}
-              className="rounded-lg border border-white/60 px-2 py-1 text-xs hover:bg-white/15"
-            >
-              Ring now (test)
-            </button>
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={alarm.ringNow}
+                className="rounded-lg border border-white/60 px-2 py-1 text-xs hover:bg-white/15"
+              >
+                Ring now (test)
+              </button>
+            )}
           </p>
         )}
       </div>
