@@ -4,7 +4,7 @@ from zoneinfo import ZoneInfo
 from bson import ObjectId
 
 from app.config import get_settings
-from app.quests.progression import PATHS, default_values, get_game_config, path_progress
+from app.quests.progression import PATHS, get_game_config, path_progress
 
 
 def clean(value):
@@ -29,7 +29,6 @@ async def user_out(db, user: dict) -> dict:
     config = await get_game_config(db)
     out = clean(user)
     out["id"] = out.pop("authId", None) or out["id"]
-    out.setdefault("settings", default_values(config["settings"]))
     out["progress"] = {
         path: await path_progress(db, user, path, config["levelXp"]) for path in PATHS
     }

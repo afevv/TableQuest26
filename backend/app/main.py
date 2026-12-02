@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import get_settings
 from app.db import close_client, get_db
 from app.desk.router import router as desk_router
-from app.gateway.router import router as gateway_router
+from app.Users.router import router as gateway_router
 from app.quests.router import router as quests_router
 
 

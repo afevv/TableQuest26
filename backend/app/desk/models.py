@@ -4,9 +4,9 @@ from pydantic import BaseModel
 
 
 class Desk(BaseModel):
-    level: int = 0
-    lastMovement: Literal["up", "down"] | None = None
-    traveled: float = 0
+    level: int
+    lastMovement: Literal["up", "down"] | None
+    traveled: float
 
 
 class MoveRequest(BaseModel):

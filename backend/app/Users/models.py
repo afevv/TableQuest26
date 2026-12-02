@@ -44,17 +44,17 @@ class Reminder(ReminderIn):
 
 class User(BaseModel):
     id: str
-    companyId: str | None = None
+    companyId: str | None
     name: str
-    avatarUrl: str | None = None
-    role: Literal["user", "admin"] = "user"
-    department: str | None = None
+    avatarUrl: str | None
+    role: Literal["user", "admin"]
+    department: str | None
     settings: UserSettings
     progress: Progress
-    desk: Desk = Desk()
-    device: Device | None = None
-    reminders: list[Reminder] = []
-    createdAt: datetime | None = None
+    desk: Desk
+    device: Device | None
+    reminders: list[Reminder]
+    createdAt: datetime
 
 
 class LoginRequest(BaseModel):

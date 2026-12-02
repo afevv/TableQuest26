@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.common import clean, find_user, now
 from app.db import get_db
-from app.gateway.auth import get_current_user
+from app.Users.auth import get_current_user
 from app.quests.models import CompleteRequest, PathKind, PathProgress, People, QuestPath
 from app.quests.progression import (
     active_quests,

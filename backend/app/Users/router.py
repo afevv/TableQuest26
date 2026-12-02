@@ -2,12 +2,12 @@ from bson import ObjectId
 from fastapi import APIRouter, Depends, status
 from pymongo import ReturnDocument
 
-from app.common import clean, now, user_out
+from app.common import clean, user_out
 from app.db import get_db
-from app.gateway.auth import get_clerk_id, get_current_user, require_admin
+from app.Users.auth import get_clerk_id, get_current_user, new_user, require_admin
 from app.quests.models import Colleague, PathProgress
 from app.quests.progression import completed_ids, get_game_config, level_from_xp, total_xp
-from app.gateway.models import (
+from app.Users.models import (
     DepartmentUpdate,
     LoginRequest,
     Reminder,
@@ -29,15 +29,10 @@ async def get_config(db=Depends(get_db)):
 async def login(body: LoginRequest | None = None, clerk_id: str = Depends(get_clerk_id),
                 db=Depends(get_db)):
     body = body or LoginRequest()
+    config = await get_game_config(db)
     user = await db.users.find_one_and_update(
         {"authId": clerk_id},
-        {"$setOnInsert": {
-            "authId": clerk_id,
-            "name": body.name or "TableQuest user",
-            "avatarUrl": body.avatarUrl,
-            "role": "user",
-            "createdAt": now(),
-        }},
+        {"$setOnInsert": new_user(clerk_id, body.name, body.avatarUrl, config)},
         upsert=True,
         return_document=ReturnDocument.AFTER,
     )

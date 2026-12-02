@@ -24,7 +24,7 @@ def level_from_xp(total_xp: int, level_xp: list[int]) -> dict:
 
 
 def total_xp(user: dict, path: str) -> int:
-    return (user.get("progress", {}).get(path) or {}).get("totalXp", 0)
+    return user["progress"][path]["totalXp"]
 
 
 async def active_quests(db, path: str) -> list[dict]:
