@@ -42,7 +42,7 @@ async def get_current_user(clerk_id: str = Depends(get_clerk_id), db=Depends(get
     user = await find_user(db, clerk_id)
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
-                            detail="User not found, call /auth/login first")
+                            detail="User not found, call /login first")
     return user
 
 

@@ -6,7 +6,7 @@ from app.common import clean, find_user, now, user_out
 from app.db import get_db
 from app.gateway.auth import get_clerk_id, get_current_user, require_admin
 from app.quests.models import Quest, QuestIn
-from app.quests.progression import default_values, get_game_config
+from app.quests.progression import get_game_config
 from app.gateway.models import (
     DepartmentUpdate,
     LoginRequest,
@@ -25,7 +25,7 @@ async def get_config(db=Depends(get_db)):
     return await get_game_config(db)
 
 
-@router.post("/auth/login", response_model=User)
+@router.post("/login", response_model=User)
 async def login(body: LoginRequest | None = None, clerk_id: str = Depends(get_clerk_id),
                 db=Depends(get_db)):
     body = body or LoginRequest()
@@ -34,6 +34,7 @@ async def login(body: LoginRequest | None = None, clerk_id: str = Depends(get_cl
         {"$setOnInsert": {
             "authId": clerk_id,
             "name": body.name or "TableQuest user",
+            "avatarUrl": body.avatarUrl,
             "role": "user",
             "createdAt": now(),
         }},
@@ -43,57 +44,56 @@ async def login(body: LoginRequest | None = None, clerk_id: str = Depends(get_cl
     return await user_out(db, user)
 
 
-
-@router.get("/users/me", response_model=User)
+@router.get("/me", response_model=User)
 async def get_me(user=Depends(get_current_user), db=Depends(get_db)):
     return await user_out(db, user)
 
 
-@router.get("/users/me/settings", response_model=UserSettings)
-async def get_settings(user=Depends(get_current_user), db=Depends(get_db)):
-    return user.get("settings") or default_values((await get_game_config(db))["settings"])
-
-
-@router.put("/users/me/settings", response_model=UserSettings)
+@router.put("/me/settings", response_model=UserSettings)
 async def save_settings(body: UserSettings, user=Depends(get_current_user), db=Depends(get_db)):
     await db.users.update_one({"_id": user["_id"]}, {"$set": {"settings": body.model_dump()}})
     return body
 
 
-@router.put("/users/me/department", response_model=User)
+@router.put("/me/department", response_model=User)
 async def set_department(body: DepartmentUpdate, user=Depends(get_current_user),
                          db=Depends(get_db)):
+    departments = (await get_game_config(db))["departments"]
+    if body.department is not None and body.department not in departments:
+        raise HTTPException(status_code=422, detail="Unknown department")
     await db.users.update_one({"_id": user["_id"]}, {"$set": {"department": body.department}})
     return await user_out(db, {**user, "department": body.department})
 
 
-@router.get("/users/me/reminders", response_model=list[Reminder])
-async def list_reminders(user=Depends(get_current_user)):
-    return clean(user.get("reminders", []))
+def _reminder_oid(reminder_id: str) -> ObjectId:
+    if not ObjectId.is_valid(reminder_id):
+        raise HTTPException(status_code=404, detail="Reminder not found")
+    return ObjectId(reminder_id)
 
 
-@router.post("/users/me/reminders", response_model=Reminder,
-             status_code=status.HTTP_201_CREATED)
+@router.post("/me/reminders", response_model=Reminder, status_code=status.HTTP_201_CREATED)
 async def add_reminder(body: ReminderIn, user=Depends(get_current_user), db=Depends(get_db)):
     reminder = {"_id": ObjectId(), **body.model_dump()}
     await db.users.update_one({"_id": user["_id"]}, {"$push": {"reminders": reminder}})
     return clean(reminder)
 
 
-@router.put("/users/me/reminders/{reminder_id}", response_model=Reminder)
+@router.put("/me/reminders/{reminder_id}", response_model=Reminder)
 async def update_reminder(reminder_id: str, body: ReminderIn, user=Depends(get_current_user),
                           db=Depends(get_db)):
-    rid = ObjectId(reminder_id)
-    await db.users.update_one(
+    rid = _reminder_oid(reminder_id)
+    result = await db.users.update_one(
         {"_id": user["_id"], "reminders._id": rid},
         {"$set": {f"reminders.$.{k}": v for k, v in body.model_dump().items()}},
     )
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Reminder not found")
     return {"id": reminder_id, **body.model_dump()}
 
 
-@router.delete("/users/me/reminders/{reminder_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/me/reminders/{reminder_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_reminder(reminder_id: str, user=Depends(get_current_user), db=Depends(get_db)):
-    rid = ObjectId(reminder_id)
+    rid = _reminder_oid(reminder_id)
     await db.users.update_one(
         {"_id": user["_id"], "reminders._id": rid},
         {"$pull": {"reminders": {"_id": rid}}},

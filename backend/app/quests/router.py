@@ -25,7 +25,7 @@ async def get_path(path: PathKind, db=Depends(get_db)):
     return {"kind": path, **config["paths"][path], "units": list(units.values())}
 
 
-@router.post("/users/me/quests/{quest_id}/complete", response_model=PathProgress)
+@router.post("/me/quests/{quest_id}/complete", response_model=PathProgress)
 async def complete_quest(quest_id: str, body: CompleteRequest | None = None,
                          user=Depends(get_current_user), db=Depends(get_db)):
     body = body or CompleteRequest()

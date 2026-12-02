@@ -15,6 +15,7 @@ USER_ID = ObjectId()
 CLERK_ID = "user_test123"
 GAME_CONFIG = {
     "levelXp": [100, 150, 200],
+    "departments": ["Finance", "Engineering"],
     "paths": {
         "exercise": {"title": "From trees to desk", "levels": ["Branch Reacher", "Tree Climber"]},
         "social": {"title": "From pair to tribe", "levels": ["Quiet Observer"]},

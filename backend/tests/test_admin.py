@@ -21,7 +21,7 @@ def test_list_users(admin_client):
 def test_set_role(admin_client):
     res = admin_client.put(f"/admin/users/{USER}/role", json={"role": "user"})
     assert res.json()["role"] == "user"
-    assert admin_client.get("/users/me").json()["role"] == "user"
+    assert admin_client.get("/me").json()["role"] == "user"
 
 
 def test_delete_user(admin_client, db):

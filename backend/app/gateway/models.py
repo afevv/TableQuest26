@@ -57,6 +57,7 @@ class User(BaseModel):
 
 class LoginRequest(BaseModel):
     name: str | None = None
+    avatarUrl: str | None = None
 
 
 class DepartmentUpdate(BaseModel):
