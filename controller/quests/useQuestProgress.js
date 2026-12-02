@@ -2,8 +2,6 @@ import { useQuestAlarm } from "./useQuestAlarm";
 
 const TEST_XP = 25;
 
-// All the progress logic for one path. Quests are done in order,
-// so the next node is simply the first one that is not completed.
 export function useQuestProgress({ api, config, paths, user, setUser, isLoading }, kind) {
   const path = paths?.[kind];
   const progress = user?.progress[kind];
@@ -20,7 +18,6 @@ export function useQuestProgress({ api, config, paths, user, setUser, isLoading 
     config?.alarm.sounds[kind],
   );
 
-  // A quest waits for the alarm. A trophy can always be claimed.
   const isTrophy = nextNode?.kind === "trophy";
   const isUnlocked = isTrophy || alarm.hasRung;
   const isAdmin = user?.role === "admin";

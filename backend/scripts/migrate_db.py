@@ -1,37 +1,16 @@
-"""Move the database to the format the backend code reads.
-
-Run from the backend folder, after a backup (python -m scripts.backup_db):
-    python -m scripts.migrate_db           # dry run: only prints what would change
-    python -m scripts.migrate_db --apply   # really changes the database
-
-What it does:
-  1. quests      Active quests get the code's field names and their slug as _id.
-                 Inactive "legacy" quests are deleted.
-  2. users       Users without a Clerk account (authId null) are deleted.
-                 New users are created by POST /login when someone signs in.
-  3. questLogs   Old-format logs (test data) are deleted.
-  4. gameConfig  The game settings are written as one document with _id "default".
-
-Running it again is safe: already migrated documents are left alone.
-"""
-
 import sys
 from pprint import pprint
 
 from pymongo import ASCENDING, MongoClient
 
 from app.config import get_settings
+from app.Users.auth import new_user
 
-# Values copied from recovered-data/ (the frontend files that held them before).
 GAME_CONFIG = {
     "_id": "default",
-    # questSettings.js: XP needed to leave each level; later levels cost the last value.
     "levelXp": [50, 50, 70, 70, 90, 90, 120, 120, 300],
-    # questSettings.js: seconds the alarm message stays on screen, pitch in hertz.
     "alarm": {"messageSeconds": 10, "sounds": {"exercise": 660, "social": 440}},
-    # departments.js
     "departments": ["Finance", "HR", "Engineering", "Logistics"],
-    # exercisePage.js and socialPage.js
     "paths": {
         "exercise": {
             "title": "From trees to desk",
@@ -46,8 +25,6 @@ GAME_CONFIG = {
                        "Circle Gatherer", "Tribe Builder", "TableQuest Legend"],
         },
     },
-    # Defaults for new users and limits for the Settings page.
-    # alertIntervalMin comes from questSettings.js, the rest from the old Settings components.
     "settings": {
         "alertMode": {"default": "both"},
         "steadyLight": {"default": True},
@@ -60,7 +37,6 @@ GAME_CONFIG = {
             "glassSizeMl": {"default": 300, "min": 50, "max": 1000, "step": 50},
         },
     },
-    # Old milestones.js; id is the icon name the frontend looks up.
     "milestones": [
         {"id": "launchpad", "name": "Launchpad", "distance": 0.1},
         {"id": "leave-earth", "name": "Leave Earth", "distance": 1},
@@ -72,19 +48,16 @@ GAME_CONFIG = {
         {"id": "galaxy", "name": "Galaxy", "distance": 10000},
         {"id": "deep-space", "name": "Deep space", "distance": 100000},
     ],
-    # PLACEHOLDERS: not in the recovered data. Change them in Atlas when the real values are known.
     "desk": {"maxLevel": 4, "metersPerStep": 0.1},
     "race": {"goalMeters": 30},
 }
 
 OLD_QUEST_INDEXES = ["type_minLevel_active", "type_unitOrder_order", "ownerId_1"]
 
-# Old quests still have an ObjectId as _id; migrated ones use the slug.
 NOT_MIGRATED = {"_id": {"$type": "objectId"}}
 
 
 def new_quest(old: dict) -> dict:
-    """One quest in the format the code reads (see app/quests/models.py)."""
     minutes = old.get("durationMin")
     return {
         "_id": old["slug"],
@@ -130,12 +103,18 @@ def migrate_quests(db, apply: bool) -> None:
         )
 
 
-def delete_unlinked_users(db, apply: bool) -> None:
-    unlinked = {"authId": None}  # matches null and missing
-    names = [user["name"] for user in db.users.find(unlinked, {"name": 1})]
-    print(f"\n2. users: {len(names)} without a Clerk account to delete: {names}")
+def delete_old_users(db, apply: bool) -> None:
+    fields = new_user("", None, None, GAME_CONFIG)
+    old_format = {"$or": [{"authId": None}, *({key: {"$exists": False}} for key in fields)]}
+    users = list(db.users.find(old_format, {"name": 1}))
+    ids = [user["_id"] for user in users]
+    print(f"\n2. users: {len(users)} in the old format to delete: {[u['name'] for u in users]}")
+    print(f"   with {db.questLogs.count_documents({'userId': {'$in': ids}})} questLogs and "
+          f"{db.deskMoves.count_documents({'userId': {'$in': ids}})} deskMoves")
     if apply:
-        db.users.delete_many(unlinked)
+        db.users.delete_many({"_id": {"$in": ids}})
+        db.questLogs.delete_many({"userId": {"$in": ids}})
+        db.deskMoves.delete_many({"userId": {"$in": ids}})
 
 
 def delete_old_quest_logs(db, apply: bool) -> None:
@@ -161,7 +140,7 @@ def main() -> None:
     print(f"Database: {settings.mongo_db} | mode: {'APPLY' if apply else 'DRY RUN (nothing changes)'}")
 
     migrate_quests(db, apply)
-    delete_unlinked_users(db, apply)
+    delete_old_users(db, apply)
     delete_old_quest_logs(db, apply)
     write_game_config(db, apply)
 

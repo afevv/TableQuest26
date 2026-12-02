@@ -10,6 +10,7 @@ from app.Users.auth import Admin, ClerkId, CurrentUser, new_user
 from app.Users.models import (
     DepartmentUpdate,
     LoginRequest,
+    Milestone,
     Reminder,
     ReminderIn,
     User,
@@ -105,3 +106,23 @@ async def delete_reminder(reminder_id: str, user: CurrentUser, db: Database):
 @router.post("/admin/xp", response_model=PathProgress)
 async def give_xp(request: XpRequest, admin: Admin, db: Database):
     return await add_xp(db, admin["_id"], request.path, request.amount)
+
+
+@router.post("/admin/milestones", response_model=list[Milestone])
+async def add_milestone(milestone: Milestone, admin: Admin, db: Database):
+    config = await db.gameConfig.find_one_and_update(
+        {"_id": "default"},
+        {"$push": {"milestones": {"$each": [milestone.model_dump()], "$sort": {"distance": 1}}}},
+        return_document=ReturnDocument.AFTER,
+    )
+    return config["milestones"]
+
+
+@router.delete("/admin/milestones/{milestone_id}", response_model=list[Milestone])
+async def delete_milestone(milestone_id: str, admin: Admin, db: Database):
+    config = await db.gameConfig.find_one_and_update(
+        {"_id": "default"},
+        {"$pull": {"milestones": {"id": milestone_id}}},
+        return_document=ReturnDocument.AFTER,
+    )
+    return config["milestones"]

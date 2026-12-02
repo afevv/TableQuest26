@@ -1,11 +1,3 @@
-"""Save every collection of the database to JSON files.
-
-Run from the backend folder:
-    python -m scripts.backup_db
-
-The files go to backend/backups/<today>/<collection>.json (ignored by git).
-"""
-
 from datetime import date
 from pathlib import Path
 

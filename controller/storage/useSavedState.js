@@ -1,26 +1,16 @@
 import { useEffect, useState } from "react";
 
-// Works like useState, but keeps the value in the browser between visits.
-// "clean" can fix a saved value before it is used.
 export function useSavedState(key, initialValue, clean = (value) => value) {
   const [value, setValue] = useState(() => {
     const getInitial = () =>
       typeof initialValue === "function" ? initialValue() : initialValue;
 
-    try {
-      const saved = JSON.parse(localStorage.getItem(key));
-      return saved === null ? getInitial() : clean(saved);
-    } catch {
-      return getInitial();
-    }
+    const saved = JSON.parse(localStorage.getItem(key));
+    return saved === null ? getInitial() : clean(saved);
   });
 
   useEffect(() => {
-    try {
-      localStorage.setItem(key, JSON.stringify(value));
-    } catch {
-      // Storage is unavailable, so the value only lasts until the page closes.
-    }
+    localStorage.setItem(key, JSON.stringify(value));
   }, [key, value]);
 
   return [value, setValue];

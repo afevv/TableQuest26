@@ -24,5 +24,5 @@ export function useBackend() {
       .then(setUser);
   }, [isSignedIn, clerkUser, api]);
 
-  return { api, config, user, setUser, paths, isLoading: !config || !user || !paths };
+  return { api, config, setConfig, user, setUser, paths, isLoading: !config || !user || !paths };
 }

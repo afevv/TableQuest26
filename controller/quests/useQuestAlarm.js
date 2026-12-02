@@ -4,7 +4,6 @@ import { ringQuestAlarm } from "./ringQuestAlarm";
 
 const newAlarm = () => ({ startedAt: Date.now(), hasRung: false });
 
-// Rings once, a number of minutes after it was started.
 export function useQuestAlarm({ id, kind }, minutes, isActive, alertMode, frequency) {
   const [alarm, setAlarm] = useSavedState(`${id}-alarm`, newAlarm);
   const [isRinging, setIsRinging] = useState(false);
