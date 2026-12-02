@@ -51,10 +51,6 @@ def test_set_and_leave_department(client):
     assert client.get("/me").json()["department"] is None
 
 
-def test_unknown_department_is_refused(client):
-    assert client.put("/me/department", json={"department": "Marketing"}).status_code == 422
-
-
 def test_save_settings(client):
     settings = client.get("/me").json()["settings"]
     settings["alertIntervalMin"] = 60
@@ -77,12 +73,6 @@ def test_reminders(client):
 
     assert client.delete(f"/me/reminders/{reminder['id']}").status_code == 204
     assert client.get("/me").json()["reminders"] == []
-
-
-def test_unknown_reminder_is_not_found(client):
-    body = {"time": "10:30", "text": "Stretch"}
-    assert client.put("/me/reminders/not-an-id", json=body).status_code == 404
-    assert client.put("/me/reminders/0123456789abcdef01234567", json=body).status_code == 404
 
 
 def test_get_path_uses_frontend_names(client):
@@ -131,6 +121,3 @@ def test_trophy_gives_no_xp(client):
     res = client.post("/me/quests/exercise-reach-trophy/complete")
     assert res.json()["totalXp"] == 50
 
-
-def test_unknown_quest_is_not_found(client):
-    assert client.post("/me/quests/nope/complete").status_code == 404

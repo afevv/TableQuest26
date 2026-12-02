@@ -3,6 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from app.desk.models import Desk
 from app.quests.models import PathProgress
 
 
@@ -50,6 +51,7 @@ class User(BaseModel):
     department: str | None = None
     settings: UserSettings
     progress: Progress
+    desk: Desk = Desk()
     device: Device | None = None
     reminders: list[Reminder] = []
     createdAt: datetime | None = None

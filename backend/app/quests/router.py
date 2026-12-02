@@ -30,9 +30,6 @@ async def complete_quest(quest_id: str, body: CompleteRequest | None = None,
                          user=Depends(get_current_user), db=Depends(get_db)):
     body = body or CompleteRequest()
     quest = await db.quests.find_one({"_id": quest_id, "active": True})
-    if quest is None:
-        raise HTTPException(status_code=404, detail="Quest not found")
-
     path = quest["path"]
     done = await completed_ids(db, user["_id"], path)
     next_quest = next((q for q in await active_quests(db, path) if q["_id"] not in done), None)

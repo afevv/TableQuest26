@@ -16,6 +16,8 @@ CLERK_ID = "user_test123"
 GAME_CONFIG = {
     "levelXp": [100, 150, 200],
     "departments": ["Finance", "Engineering"],
+    "desk": {"maxLevel": 2, "metersPerStep": 0.1},
+    "race": {"goalMeters": 30},
     "paths": {
         "exercise": {"title": "From trees to desk", "levels": ["Branch Reacher", "Tree Climber"]},
         "social": {"title": "From pair to tribe", "levels": ["Quiet Observer"]},
