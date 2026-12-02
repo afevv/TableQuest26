@@ -6,7 +6,6 @@ import DepartmentRace_Leaderboard from "../components/DepartmentRace/DepartmentR
 import DepartmentRace_MemberLeaderBoard from "../components/DepartmentRace/DepartmentRace_MemberLeaderBoard"
 import DepartmentRace_Footer from "../components/DepartmentRace/DepartmentRace_Footer"
 import Sidebar from "../components/Sidebar"
-import { useDepartment } from "../hooks/useDepartment"
 
 // Added like a blurred efect so page is covered, while user havent chosen the department in settings
 function ChooseDepartmentCard() {
@@ -25,9 +24,9 @@ function ChooseDepartmentCard() {
   )
 }
 
-function DepartmentRace() {
+function DepartmentRace({ backend }) {
   const [view, setView] = useState("departments")
-  const [department] = useDepartment()
+  const department = backend.user.department
 
   return (
     <div className="flex min-h-screen">

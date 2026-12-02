@@ -5,7 +5,7 @@ import { useSavedState } from "./useSavedState";
 const newAlarm = () => ({ startedAt: Date.now(), hasRung: false });
 
 // Rings once, a number of minutes after it was started.
-export function useQuestAlarm({ id, kind }, minutes, isActive) {
+export function useQuestAlarm({ id, kind }, minutes, isActive, alertMode, frequency) {
   const [alarm, setAlarm] = useSavedState(`${id}-alarm`, newAlarm);
   const [isRinging, setIsRinging] = useState(false);
   const { startedAt, hasRung } = alarm;
@@ -15,13 +15,13 @@ export function useQuestAlarm({ id, kind }, minutes, isActive) {
     if (!isActive || hasRung) return undefined;
 
     const timer = setTimeout(() => {
-      ringQuestAlarm(kind);
+      ringQuestAlarm(kind, alertMode, frequency);
       setIsRinging(true);
       setAlarm({ startedAt, hasRung: true });
     }, Math.max(0, ringsAt - Date.now()));
 
     return () => clearTimeout(timer);
-  }, [isActive, hasRung, startedAt, ringsAt, kind, setAlarm]);
+  }, [isActive, hasRung, startedAt, ringsAt, kind, alertMode, frequency, setAlarm]);
 
   function restart() {
     setIsRinging(false);

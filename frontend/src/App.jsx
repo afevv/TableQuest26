@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { Routes, Route, Navigate, Outlet } from 'react-router'
 import { Show } from '@clerk/react'
 import Introduction from './pages/Introduction'
@@ -8,9 +8,7 @@ import SpaceJourney from './pages/SpaceJourney'
 import Settings from './pages/Settings'
 import AboutUs from './pages/AboutUs'
 import AlarmToast from './components/AlarmToast'
-import { ALARM_MINUTES } from './data/questSettings'
 import { useQuestProgress } from './hooks/useQuestProgress'
-import { useSavedNumber } from './hooks/useSavedState'
 import { startPicoBridge } from './utils/picoBridge'
 import { useBackend } from '../../controller/useBackend'
 
@@ -19,23 +17,32 @@ function Loading() {
 }
 
 function App() {
-  useEffect(() => startPicoBridge(), [])
   const backend = useBackend()
+  const settings = backend.user?.settings
+  const reminders = backend.user?.reminders
+  const pico = useRef(null)
 
-  // Minutes between quest alarms, changed in Settings. The Pico quest scheduler should use it too.
-  const [questInterval, setQuestInterval] = useSavedNumber(
-    'tablequest-quest-interval', ALARM_MINUTES.start, ALARM_MINUTES.min, ALARM_MINUTES.max,
-  )
+  useEffect(() => {
+    const bridge = startPicoBridge()
+    pico.current = bridge
+    return () => bridge.stop()
+  }, [])
+
+  useEffect(() => {
+    if (settings) pico.current.update(settings, reminders)
+  }, [settings, reminders])
 
   // Kept here so the alarms ring on every page.
-  const exercise = useQuestProgress(backend, 'exercise', questInterval)
-  const social = useQuestProgress(backend, 'social', questInterval)
+  const exercise = useQuestProgress(backend, 'exercise')
+  const social = useQuestProgress(backend, 'social')
   const ringing = [exercise, social].filter(({ alarm }) => alarm.isRinging)
 
   return (
     <>
       <div className="fixed left-1/2 top-4 z-60 -translate-x-1/2 space-y-2">
-        {ringing.map((quests) => <AlarmToast key={quests.data.id} quests={quests} />)}
+        {ringing.map((quests) => (
+          <AlarmToast key={quests.data.id} quests={quests} seconds={backend.config.alarm.messageSeconds} />
+        ))}
       </div>
       <Routes>
         <Route path="/" element={<Introduction />} />
@@ -49,15 +56,10 @@ function App() {
           <Route path="/home" element={<Home exercise={exercise} social={social} />} />
           <Route path="/exercise" element={<Navigate to="/home?mode=exercise" replace />} />
           <Route path="/social" element={<Navigate to="/home?mode=social" replace />} />
-          <Route path="/department-race" element={<DepartmentRace />} />
-          <Route path="/space-journey" element={<SpaceJourney />} />
+          <Route path="/department-race" element={<DepartmentRace backend={backend} />} />
+          <Route path="/space-journey" element={<SpaceJourney backend={backend} />} />
           <Route path="/progress" element={<Navigate to="/space-journey" replace />} />
-          <Route
-            path="/settings"
-            element={
-              <Settings questInterval={questInterval} setQuestInterval={setQuestInterval} />
-            }
-          />
+          <Route path="/settings" element={<Settings backend={backend} />} />
           <Route path="/reminders" element={<Navigate to="/settings" replace />} />
           <Route path="/about-us" element={<AboutUs />} />
         </Route>

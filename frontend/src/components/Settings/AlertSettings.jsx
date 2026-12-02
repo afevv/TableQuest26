@@ -1,6 +1,3 @@
-import { useEffect, useState } from "react";
-import { ALARM_MINUTES } from "../../data/questSettings";
-import { useSavedState } from "../../hooks/useSavedState";
 import ToggleSwitch from "../ToggleSwitch";
 import Counter from "./Counter";
 import SettingsCard from "./SettingsCard";
@@ -30,17 +27,6 @@ const ALERT_MODES = [
       "M12 3v2M12 19v2M3 12h2M19 12h2M5.64 5.64l1.42 1.42M16.94 16.94l1.42 1.42M18.36 5.64l-1.42 1.42M7.06 16.94l-1.42 1.42M15 12a3 3 0 11-6 0 3 3 0 016 0Z",
   },
 ];
-
-// Saved as plain text (not JSON) because the alarm and the Pico read it directly.
-function getSavedAlertMode() {
-  const saved = localStorage.getItem("tablequest-alert-mode");
-  return ALERT_MODES.some(({ mode }) => mode === saved) ? saved : "both";
-}
-
-// Pico mapping: the desk listens for these events.
-function sendToPico(name, detail) {
-  window.dispatchEvent(new CustomEvent(`tablequest:${name}`, { detail }));
-}
 
 function AlertModeCard({ mode, title, subtitle, iconPath, isSelected, onSelect }) {
   return (
@@ -77,19 +63,8 @@ function QuestOutput({ title, text }) {
   );
 }
 
-function AlertSettings({ questInterval, setQuestInterval }) {
-  const [alertMode, setAlertMode] = useState(getSavedAlertMode);
-  // When enabled, the Pico should keep the LED steady during light alerts instead of flashing.
-  const [steadyLight, setSteadyLight] = useSavedState("tablequest-steady-light", true);
-
-  useEffect(() => {
-    localStorage.setItem("tablequest-alert-mode", alertMode);
-    sendToPico("alert-mode-change", { mode: alertMode });
-  }, [alertMode]);
-
-  useEffect(() => {
-    sendToPico("steady-light-change", { enabled: steadyLight });
-  }, [steadyLight]);
+function AlertSettings({ settings: { alertMode, steadyLight, alertIntervalMin }, limits, onChange }) {
+  const interval = limits.alertIntervalMin;
 
   return (
     <SettingsCard title="How your desk alerts you">
@@ -103,7 +78,7 @@ function AlertSettings({ questInterval, setQuestInterval }) {
             key={option.mode}
             {...option}
             isSelected={alertMode === option.mode}
-            onSelect={setAlertMode}
+            onSelect={(mode) => onChange({ alertMode: mode })}
           />
         ))}
       </div>
@@ -118,7 +93,7 @@ function AlertSettings({ questInterval, setQuestInterval }) {
         <ToggleSwitch
           checked={steadyLight}
           label="Steady light, no flashing"
-          onChange={setSteadyLight}
+          onChange={(enabled) => onChange({ steadyLight: enabled })}
           color="#2d6fd6"
         offColor="#525252"
         />
@@ -129,11 +104,11 @@ function AlertSettings({ questInterval, setQuestInterval }) {
           title="Quest alert every"
           name="quest interval"
           unit="min"
-          value={questInterval}
-          onChange={setQuestInterval}
-          step={ALARM_MINUTES.step}
-          min={ALARM_MINUTES.min}
-          max={ALARM_MINUTES.max}
+          value={alertIntervalMin}
+          onChange={(minutes) => onChange({ alertIntervalMin: minutes })}
+          step={interval.step}
+          min={interval.min}
+          max={interval.max}
         />
         <QuestOutput title="Physical quests" text="Sound 1 · blue LED pulse" />
         <QuestOutput title="Social quests" text="Sound 2 · orange LED pulse" />

@@ -1,5 +1,4 @@
-import { useEffect, useState } from "react";
-import { useSavedNumber } from "../../hooks/useSavedState";
+import { useState } from "react";
 import Counter from "./Counter";
 import SettingsCard from "./SettingsCard";
 import WaterGlass from "./WaterGlass";
@@ -16,12 +15,12 @@ function getGlassSummary(dailyGoal, glassSize) {
   return `${fullGlasses} full + ${partialGlassMl} ml in a partial glass`;
 }
 
-function GlassSizeField({ glassSize, onChange }) {
+function GlassSizeField({ glassSize, limit, onChange }) {
   const [isEditing, setIsEditing] = useState(false);
 
   function changeSize(event) {
     const size = Number(event.target.value);
-    if (size >= 50 && size <= 1000) onChange(size);
+    if (size >= limit.min && size <= limit.max) onChange(size);
   }
 
   if (!isEditing) {
@@ -43,9 +42,9 @@ function GlassSizeField({ glassSize, onChange }) {
       <input
         aria-label="Glass size in millilitres"
         type="number"
-        min="50"
-        max="1000"
-        step="50"
+        min={limit.min}
+        max={limit.max}
+        step={limit.step}
         value={glassSize}
         onChange={changeSize}
         onBlur={() => setIsEditing(false)}
@@ -92,24 +91,15 @@ function HydrationWarning({ perReminder, hourlyIntake, shiftHours }) {
   );
 }
 
-function WaterSettings() {
-  const [dailyGoal, setDailyGoal] = useSavedNumber("tablequest-daily-goal", 2500, 100, 10000);
-  const [perReminder, setPerReminder] = useSavedNumber("tablequest-per-reminder", 350, 50, 1000);
-  const [shiftHours, setShiftHours] = useSavedNumber("tablequest-working-hours", 8, 1, 16);
-  const [glassSize, setGlassSize] = useSavedNumber("tablequest-glass-size", 300, 50, 1000);
+function WaterSettings({ settings, limits, onChange }) {
+  const { shiftHours, water } = settings;
+  const { goalMl: dailyGoal, perAlertMl: perReminder, glassSizeMl: glassSize } = water;
+  const changeWater = (changes) => onChange({ water: { ...water, ...changes } });
 
   // Pico water alarm mapping: use this calculated schedule to trigger water alerts on the OLED.
   const alertCount = Math.ceil(dailyGoal / perReminder);
   const alertMinutes = Math.round((shiftHours * 60) / alertCount);
   const hourlyIntake = (alertCount * perReminder) / shiftHours;
-
-  useEffect(() => {
-    window.dispatchEvent(
-      new CustomEvent("tablequest:water-change", {
-        detail: { waterMinutes: alertMinutes, waterMl: perReminder },
-      })
-    );
-  }, [alertMinutes, perReminder]);
 
   const glassCount = Math.ceil(dailyGoal / glassSize);
   const glassSummary = getGlassSummary(dailyGoal, glassSize);
@@ -122,28 +112,30 @@ function WaterSettings() {
           name="daily water goal"
           unit="ml"
           value={dailyGoal}
-          onChange={setDailyGoal}
-          step={100}
-          min={100}
+          onChange={(goalMl) => changeWater({ goalMl })}
+          step={limits.water.goalMl.step}
+          min={limits.water.goalMl.min}
+          max={limits.water.goalMl.max}
         />
         <Counter
           title="Per alert"
           name="water per reminder"
           unit="ml"
           value={perReminder}
-          onChange={setPerReminder}
-          step={50}
-          min={50}
+          onChange={(perAlertMl) => changeWater({ perAlertMl })}
+          step={limits.water.perAlertMl.step}
+          min={limits.water.perAlertMl.min}
+          max={limits.water.perAlertMl.max}
         />
         <Counter
           title="Working hours today"
           name="working hours"
           unit="h"
           value={shiftHours}
-          onChange={setShiftHours}
-          step={1}
-          min={1}
-          max={16}
+          onChange={(hours) => onChange({ shiftHours: hours })}
+          step={limits.shiftHours.step}
+          min={limits.shiftHours.min}
+          max={limits.shiftHours.max}
         />
       </div>
 
@@ -164,7 +156,11 @@ function WaterSettings() {
         <p className="min-w-0 truncate" title={glassSummary}>
           {glassSummary}
         </p>
-        <GlassSizeField glassSize={glassSize} onChange={setGlassSize} />
+        <GlassSizeField
+          glassSize={glassSize}
+          limit={limits.water.glassSizeMl}
+          onChange={(glassSizeMl) => changeWater({ glassSizeMl })}
+        />
       </div>
 
       <div className="mt-5 flex items-start gap-3 text-[14px]">

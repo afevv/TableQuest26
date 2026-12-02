@@ -3,15 +3,21 @@ import { useQuestAlarm } from "./useQuestAlarm";
 
 // All the progress logic for one path. Quests are done in order,
 // so the next node is simply the first one that is not completed.
-export function useQuestProgress({ api, paths, user, setUser }, kind, alarmMinutes) {
+export function useQuestProgress({ api, config, paths, user, setUser, isLoading }, kind) {
   const path = paths?.[kind];
   const progress = user?.progress[kind];
   const data = { id: kind, ...PATH_THEMES[kind], ...path };
   const nodes = path ? path.units.flatMap((unit) => unit.nodes) : [];
   const completedIds = progress?.completedIds ?? [];
 
-  const nextNode = nodes.find((node) => !completedIds.includes(node.id));
-  const alarm = useQuestAlarm(data, alarmMinutes, Boolean(nextNode));
+  const nextNode = isLoading ? undefined : nodes.find((node) => !completedIds.includes(node.id));
+  const alarm = useQuestAlarm(
+    data,
+    user?.settings.alertIntervalMin,
+    Boolean(nextNode),
+    user?.settings.alertMode,
+    config?.alarm.sounds[kind],
+  );
 
   // A quest waits for the alarm. A trophy can always be claimed.
   const isTrophy = nextNode?.kind === "trophy";

@@ -1,13 +1,12 @@
 import { useEffect } from "react";
 import { Link } from "react-router";
-import { ALARM_MESSAGE_SECONDS } from "../data/questSettings";
 
 // The message shown on any page when a quest alarm rings.
-function AlarmToast({ quests: { data, alarm } }) {
+function AlarmToast({ quests: { data, alarm }, seconds }) {
   const { silence } = alarm;
 
   useEffect(() => {
-    const timer = setTimeout(silence, ALARM_MESSAGE_SECONDS * 1000);
+    const timer = setTimeout(silence, seconds * 1000);
     return () => clearTimeout(timer);
   });
 

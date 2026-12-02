@@ -1,5 +1,3 @@
-import { useEffect } from "react";
-import { useSavedState } from "../../hooks/useSavedState";
 import ToggleSwitch from "../ToggleSwitch";
 import SettingsCard from "./SettingsCard";
 
@@ -25,17 +23,14 @@ function ReminderItem({ reminder: { time, text, enabled }, onToggle }) {
   );
 }
 
-function ReminderSettings() {
-  // Pico OLED mapping: display each enabled reminder's custom text at its scheduled time.
-  const [reminders, setReminders] = useSavedState("tablequest-reminders", [], (saved) =>
-    Array.isArray(saved) ? saved : []
-  );
+function ReminderSettings({ backend: { api, user, setUser } }) {
+  const { reminders } = user;
 
-  useEffect(() => {
-    window.dispatchEvent(new CustomEvent("tablequest:reminders-change", { detail: { reminders } }));
-  }, [reminders]);
+  function setReminders(change) {
+    setUser((current) => ({ ...current, reminders: change(current.reminders) }));
+  }
 
-  function addReminder(event) {
+  async function addReminder(event) {
     event.preventDefault();
     const form = event.currentTarget;
     const { time, text } = Object.fromEntries(new FormData(form));
@@ -46,14 +41,14 @@ function ReminderSettings() {
       return;
     }
 
-    setReminders([...reminders, { id: Date.now(), time, text: text.trim(), enabled: true }]);
     form.reset();
+    const reminder = await api.post("/me/reminders", { time, text: text.trim() });
+    setReminders((current) => [...current, reminder]);
   }
 
-  function toggleReminder(id) {
-    setReminders(
-      reminders.map((item) => (item.id === id ? { ...item, enabled: !item.enabled } : item))
-    );
+  async function toggleReminder({ id, time, text, enabled }) {
+    const reminder = await api.put(`/me/reminders/${id}`, { time, text, enabled: !enabled });
+    setReminders((current) => current.map((item) => (item.id === id ? reminder : item)));
   }
 
   return (
@@ -68,7 +63,7 @@ function ReminderSettings() {
           <ReminderItem
             key={reminder.id}
             reminder={reminder}
-            onToggle={() => toggleReminder(reminder.id)}
+            onToggle={() => toggleReminder(reminder)}
           />
         ))}
       </ul>

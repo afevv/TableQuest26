@@ -25,10 +25,3 @@ export function useSavedState(key, initialValue, clean = (value) => value) {
 
   return [value, setValue];
 }
-
-// The same for a number that must stay between min and max when it is loaded.
-export function useSavedNumber(key, initialValue, min, max) {
-  return useSavedState(key, initialValue, (value) =>
-    Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : initialValue
-  );
-}

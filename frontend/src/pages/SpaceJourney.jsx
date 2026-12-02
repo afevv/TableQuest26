@@ -2,16 +2,15 @@ import MilestoneBar from "../components/SpaceJourney/MilestoneBar"
 import SpaceJourney_header from "../components/SpaceJourney/SpaceJourney_header"
 import SpaceJourney_footer from "../components/SpaceJourney/SpaceJourney_footer"
 import Sidebar from "../components/Sidebar"
-import { useDepartment } from "../hooks/useDepartment"
 
-function SpaceJourney() {
+function SpaceJourney({ backend }) {
 
   // This variable is hardcoded right now, for visual representation
   // When connecting db to this app, map this!
   // Each unit is 1m so 1 = 1m, but 0.1 is 10cm
   
   const traveled = 0.8
-  const [department] = useDepartment()
+  const department = backend.user.department
 
   return (
     <div className="flex min-h-screen">

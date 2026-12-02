@@ -1,3 +1,4 @@
+import { useState } from "react";
 import AccountSettings from "../components/Settings/AccountSettings";
 import AlertSettings from "../components/Settings/AlertSettings";
 import DepartmentSettings from "../components/Settings/DepartmentSettings";
@@ -7,7 +8,19 @@ import WaterSettings from "../components/Settings/WaterSettings";
 import Sidebar from "../components/Sidebar";
 
 // Pico quest outputs: physical quests use Sound 1 + a blue LED pulse; social quests use Sound 2 + an orange pulse.
-function Settings({ questInterval, setQuestInterval }) {
+function Settings({ backend }) {
+  const { api, config, user, setUser } = backend;
+  const [draft, setDraft] = useState(user.settings);
+
+  function changeSettings(changes) {
+    setDraft({ ...draft, ...changes });
+  }
+
+  async function saveSettings() {
+    const settings = await api.put("/me/settings", draft);
+    setUser((current) => ({ ...current, settings }));
+  }
+
   return (
     <div className="flex min-h-screen">
       <Sidebar />
@@ -15,10 +28,17 @@ function Settings({ questInterval, setQuestInterval }) {
         <div className="mx-auto max-w-[1000px] space-y-5">
           <h1 className="mt-5 text-white/75 font-bold text-sm md:text-base lg:text-lg xl:text-xl">SETTINGS</h1>
           <TableSimulator />
-          <AlertSettings questInterval={questInterval} setQuestInterval={setQuestInterval} />
-          <WaterSettings />
-          <ReminderSettings />
-          <DepartmentSettings />
+          <AlertSettings settings={draft} limits={config.settings} onChange={changeSettings} />
+          <WaterSettings settings={draft} limits={config.settings} onChange={changeSettings} />
+          <button
+            type="button"
+            onClick={saveSettings}
+            className="h-11 w-full rounded-xl bg-[#2d6fd6] text-sm font-bold text-white shadow-[0_3px_0_#1e4fa3] hover:bg-[#235fb8]"
+          >
+            Save settings
+          </button>
+          <ReminderSettings backend={backend} />
+          <DepartmentSettings backend={backend} />
           <AccountSettings />
         </div>
       </section>
