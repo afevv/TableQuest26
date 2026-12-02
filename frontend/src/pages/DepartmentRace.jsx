@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Link } from "react-router"
 import DepartmentRace_Header from "../components/DepartmentRace/DepartmentRace_Header"
 import DepartmentRace_Toggle from "../components/DepartmentRace/DepartmentRace_Toggle"
@@ -24,21 +24,45 @@ function ChooseDepartmentCard() {
   )
 }
 
-function DepartmentRace({ backend }) {
+function DepartmentRace({ backend: { api, user } }) {
   const [view, setView] = useState("departments")
-  const department = backend.user.department
+  const [race, setRace] = useState(null)
+  const department = user.department
+
+  useEffect(() => {
+    api.get("/race").then(setRace)
+  }, [api])
+
+  if (!race) return <p className="min-h-screen bg-[#171717] p-6 text-white">Loading…</p>
+
+  const myMeters = race.members.find((member) => member.id === user.id)?.meters ?? 0
+  const teamIndex = race.departments.findIndex((team) => team.name === department)
+  const teamAhead = race.departments[teamIndex - 1]
+  const ahead = teamAhead && {
+    name: teamAhead.name,
+    gap: teamAhead.meters - race.departments[teamIndex].meters,
+  }
 
   return (
     <div className="flex min-h-screen">
       <Sidebar />
       <section className="relative min-h-screen min-w-0 flex-1 p-6 bg-[#171717]">
         <div inert={!department} className={department ? "" : "pointer-events-none select-none blur-sm"}>
-          <DepartmentRace_Header/>
+          <DepartmentRace_Header goal={race.goalMeters} />
 
           <DepartmentRace_Toggle value={view} onChange={setView} teamName={department} />
-          {view === "departments" ? <DepartmentRace_Leaderboard /> : <DepartmentRace_MemberLeaderBoard teamName={department} />}
+          {view === "departments" ? (
+            <DepartmentRace_Leaderboard goal={race.goalMeters} departments={race.departments} teamName={department} />
+          ) : (
+            <DepartmentRace_MemberLeaderBoard
+              teamName={department}
+              goal={race.goalMeters}
+              members={race.members}
+              userId={user.id}
+            />
+          )}
 
-          <DepartmentRace_Footer teamName={department} />
+          <DepartmentRace_Footer teamName={department} myMeters={myMeters} ahead={ahead} />
         </div>
 
         {!department && <ChooseDepartmentCard />}
