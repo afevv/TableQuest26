@@ -26,17 +26,12 @@ function TableSimulator({ backend: { api, config, user, setUser } }) {
 
   // Map "up"/"down" to SimulatorAPI commands and update the level from its response.
   async function moveTable(direction) {
-    const before = user.desk;
     setDesk({
       level: level + (direction === "up" ? 1 : -1),
       lastMovement: direction,
-      traveled: before.traveled + metersPerStep,
+      traveled: user.desk.traveled + metersPerStep,
     });
-    try {
-      setDesk(await api.post("/me/desk/move", { direction }));
-    } catch {
-      setDesk(before);
-    }
+    setDesk(await api.post("/me/desk/move", { direction }));
   }
 
   return (

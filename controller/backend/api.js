@@ -6,9 +6,8 @@ export function createApi(getToken) {
     const response = await fetch(`${API_URL}${path}`, {
       method,
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: JSON.stringify(body),
     });
-    if (!response.ok) throw new Error(`${method} ${path} failed with ${response.status}`);
     return response.status === 204 ? null : response.json();
   }
 

@@ -67,3 +67,9 @@ class DepartmentUpdate(BaseModel):
 class XpRequest(BaseModel):
     path: PathKind
     amount: int
+
+
+class Milestone(BaseModel):
+    id: str
+    name: str
+    distance: float
