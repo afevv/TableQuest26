@@ -1,5 +1,3 @@
-"""MongoDB connection. Routers get the database through the get_db dependency,
-so tests can swap it for an in-memory one."""
 from pymongo import AsyncMongoClient
 
 from app.config import get_settings
