@@ -23,9 +23,11 @@ export function useQuestProgress({ api, config, paths, user, setUser, isLoading 
   const isTrophy = nextNode?.kind === "trophy";
   const isUnlocked = isTrophy || alarm.hasRung;
 
-  async function completeNext() {
+  async function completeNext(colleagueId) {
     if (!nextNode || !isUnlocked) return;
-    const newProgress = await api.post(`/me/quests/${nextNode.id}/complete`);
+    const newProgress = await api.post(`/me/quests/${nextNode.id}/complete`, {
+      colleagueId: colleagueId || null,
+    });
     setUser((current) => ({ ...current, progress: { ...current.progress, [kind]: newProgress } }));
     if (!isTrophy) alarm.restart();
   }

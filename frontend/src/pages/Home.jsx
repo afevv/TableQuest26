@@ -22,7 +22,7 @@ function TabLabel({ tab: { label, icon, theme }, isActive }) {
   );
 }
 
-function Home({ exercise, social }) {
+function Home({ exercise, social, backend }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const isSocial = (searchParams.get("mode") ?? getSavedHomeTab()) === "social";
   const mode = isSocial ? "social" : "exercise";
@@ -59,7 +59,7 @@ function Home({ exercise, social }) {
           </div>
         </header>
 
-        {isSocial ? <Social quests={social} /> : <Exercise quests={exercise} />}
+        {isSocial ? <Social quests={social} backend={backend} /> : <Exercise quests={exercise} />}
       </main>
     </div>
   );

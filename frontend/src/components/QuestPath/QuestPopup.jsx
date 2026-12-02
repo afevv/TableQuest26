@@ -1,3 +1,5 @@
+import { useState } from "react";
+import ColleagueSelect from "./ColleagueSelect";
 import QuestDetails from "./QuestDetails";
 
 function getButtonText(node, isCompleted) {
@@ -5,7 +7,9 @@ function getButtonText(node, isCompleted) {
   return `${isCompleted ? "Quest completed" : "Complete quest"} · +${node.xpReward} XP`;
 }
 
-function QuestPopup({ node, isCompleted, onComplete, onClose }) {
+function QuestPopup({ node, isCompleted, colleagues, onComplete, onClose }) {
+  const [colleagueId, setColleagueId] = useState("");
+
   return (
     <section
       role="dialog"
@@ -14,10 +18,13 @@ function QuestPopup({ node, isCompleted, onComplete, onClose }) {
     >
       <QuestDetails node={node} title={node.kind} titleId="quest-popup-title" onClose={onClose} />
       <p className="mt-4 text-xs font-semibold text-[#566276]">{node.duration}</p>
+      {colleagues && node.kind === "social" && !isCompleted && (
+        <ColleagueSelect colleagues={colleagues} value={colleagueId} onChange={setColleagueId} />
+      )}
       <button
         type="button"
         disabled={isCompleted}
-        onClick={onComplete}
+        onClick={() => onComplete(colleagueId)}
         className="quest-button mt-4 w-full"
       >
         {getButtonText(node, isCompleted)}

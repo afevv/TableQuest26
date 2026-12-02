@@ -12,7 +12,7 @@ const HEADING_HEIGHT = 48;
 const COLUMNS = "grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]";
 
 // Draws any path (exercise or social). Children appear in a side column.
-function QuestPath({ quests, children }) {
+function QuestPath({ quests, colleagues, children }) {
   const { data, nodes, nextNode, isUnlocked, completedIds } = quests;
   const [selectedId, setSelectedId] = useState(null);
   const [isGuideOpen, setIsGuideOpen] = useState(false);
@@ -30,8 +30,8 @@ function QuestPath({ quests, children }) {
     return node === nextNode && isUnlocked ? "current" : "locked";
   }
 
-  function completeQuest() {
-    quests.completeNext();
+  function completeQuest(colleagueId) {
+    quests.completeNext(colleagueId);
     setSelectedId(null);
   }
 
@@ -81,6 +81,7 @@ function QuestPath({ quests, children }) {
         <QuestPopup
           node={selectedNode}
           isCompleted={completedIds.includes(selectedId)}
+          colleagues={colleagues}
           onComplete={completeQuest}
           onClose={() => setSelectedId(null)}
         />

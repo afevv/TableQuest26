@@ -53,7 +53,7 @@ function App() {
             </Show>
           }
         >
-          <Route path="/home" element={<Home exercise={exercise} social={social} />} />
+          <Route path="/home" element={<Home exercise={exercise} social={social} backend={backend} />} />
           <Route path="/exercise" element={<Navigate to="/home?mode=exercise" replace />} />
           <Route path="/social" element={<Navigate to="/home?mode=social" replace />} />
           <Route path="/department-race" element={<DepartmentRace backend={backend} />} />
