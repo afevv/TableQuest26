@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router";
 import Sidebar from "../components/Sidebar";
 import ToggleSwitch from "../components/ToggleSwitch";
 import { HOME_TABS } from "../data/homeTabs";
-import { getSavedHomeTab, saveHomeTab } from "../utils/savedHomeTab";
+import { getSavedHomeTab, saveHomeTab } from "../../../controller/storage/savedHomeTab";
 import Exercise from "./Exercise";
 import Social from "./Social";
 

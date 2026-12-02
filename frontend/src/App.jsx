@@ -8,9 +8,9 @@ import SpaceJourney from './pages/SpaceJourney'
 import Settings from './pages/Settings'
 import AboutUs from './pages/AboutUs'
 import AlarmToast from './components/AlarmToast'
-import { useQuestProgress } from './hooks/useQuestProgress'
-import { startPicoBridge } from './utils/picoBridge'
-import { useBackend } from '../../controller/useBackend'
+import { useBackend } from '../../controller/backend/useBackend'
+import { startPicoBridge } from '../../controller/pico/picoBridge'
+import { useQuestProgress } from '../../controller/quests/useQuestProgress'
 
 function Loading() {
   return <p className="min-h-screen bg-[#171717] p-6 text-white">Loading…</p>

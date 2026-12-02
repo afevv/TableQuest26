@@ -6,7 +6,7 @@ import raceIcon from "../assets/icons/nav-race.svg";
 import settingsIcon from "../assets/icons/nav-settings.svg";
 import aboutUsIcon from "../assets/icons/nav-about.svg";
 import { HOME_TABS } from "../data/homeTabs";
-import { getSavedHomeTab } from "../utils/savedHomeTab";
+import { getSavedHomeTab } from "../../../controller/storage/savedHomeTab";
 
 const mainNavItems = [
   { to: "/space-journey", label: "Space Journey", icon: progressIcon, activeClass: "border-[#6366f1] bg-[#6366f1]/20 text-[#6366f1]" },

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { ringQuestAlarm } from "../utils/ringQuestAlarm";
-import { useSavedState } from "./useSavedState";
+import { useSavedState } from "../storage/useSavedState";
+import { ringQuestAlarm } from "./ringQuestAlarm";
 
 const newAlarm = () => ({ startedAt: Date.now(), hasRung: false });
 

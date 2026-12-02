@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Link } from "react-router";
+import { PATH_THEMES } from "../data/pathThemes";
 
 // The message shown on any page when a quest alarm rings.
 function AlarmToast({ quests: { data, alarm }, seconds }) {
@@ -13,7 +14,7 @@ function AlarmToast({ quests: { data, alarm }, seconds }) {
   return (
     <div
       role="alert"
-      className={`${data.theme} rounded-xl bg-(--accent) text-sm font-bold text-white shadow-xl`}
+      className={`${PATH_THEMES[data.kind].theme} rounded-xl bg-(--accent) text-sm font-bold text-white shadow-xl`}
     >
       <Link
         to={`/home?mode=${data.kind}`}

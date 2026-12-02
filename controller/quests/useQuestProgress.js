@@ -1,13 +1,13 @@
-import { PATH_THEMES } from "../data/pathThemes";
-import { TEST_XP } from "../data/questSettings";
 import { useQuestAlarm } from "./useQuestAlarm";
+
+const TEST_XP = 25;
 
 // All the progress logic for one path. Quests are done in order,
 // so the next node is simply the first one that is not completed.
 export function useQuestProgress({ api, config, paths, user, setUser, isLoading }, kind) {
   const path = paths?.[kind];
   const progress = user?.progress[kind];
-  const data = { id: kind, ...PATH_THEMES[kind], ...path };
+  const data = { id: kind, kind, ...path };
   const nodes = path ? path.units.flatMap((unit) => unit.nodes) : [];
   const completedIds = progress?.completedIds ?? [];
 

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { PATH_THEMES } from "../../data/pathThemes";
 import PlayerLevelHud from "../PlayerLevelHud";
 import Mascot from "./Mascot";
 import QuestBanner from "./QuestBanner";
@@ -14,6 +15,7 @@ const COLUMNS = "grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]";
 // Draws any path (exercise or social). Children appear in a side column.
 function QuestPath({ quests, colleagues, children }) {
   const { data, nodes, nextNode, isUnlocked, completedIds } = quests;
+  const { theme, mascot } = PATH_THEMES[data.kind];
   const [selectedId, setSelectedId] = useState(null);
   const [isGuideOpen, setIsGuideOpen] = useState(false);
 
@@ -36,7 +38,7 @@ function QuestPath({ quests, colleagues, children }) {
   }
 
   return (
-    <section className={`${data.theme} px-5 py-5 text-white sm:px-8 lg:px-10`}>
+    <section className={`${theme} px-5 py-5 text-white sm:px-8 lg:px-10`}>
       <div className="mx-auto max-w-[1160px]">
         <header className={COLUMNS}>
           <QuestBanner
@@ -54,7 +56,7 @@ function QuestPath({ quests, colleagues, children }) {
 
         <div className={`mt-5 ${children ? COLUMNS : ""}`}>
           <div className="relative mx-auto w-full max-w-[560px] pb-10">
-            <Mascot image={data.mascot} emoji={stage.emoji} top={mascotTop} />
+            <Mascot image={mascot} emoji={stage.emoji} top={mascotTop} />
             {data.units.map((unit) => (
               <section key={unit.id}>
                 <h2 className="mb-6 flex items-center gap-4 whitespace-nowrap pt-2 text-[11px] font-bold uppercase leading-4 tracking-[0.14em] text-[#8492a8] before:h-px before:flex-1 before:bg-[#d5d9df] after:h-px after:flex-1 after:bg-[#d5d9df]">
