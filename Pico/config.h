@@ -19,7 +19,6 @@ constexpr uint32_t WATER_DEFAULT_MINUTES = 45;
 constexpr uint32_t WATER_SHOW_MS = 60 * 1000;
 constexpr uint32_t WATER_BLINK_MS = 500;
 constexpr uint32_t REMINDER_SHOW_MS = 60 * 1000;
-constexpr uint32_t NETWORK_RETRY_MS = 5000;
 
 constexpr uint32_t EXERCISE_TONE_HZ = 660;
 constexpr uint32_t SOCIAL_TONE_HZ = 440;

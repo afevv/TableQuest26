@@ -10,7 +10,7 @@
 #include "questalert.h"
 #include "wateralert.h"
 #include "reminderalert.h"
-#include "mqttlink.h"
+#include "usblink.h"
 
 static AlertSettings settings;
 static Oled oled;
@@ -20,11 +20,10 @@ static Button button;
 static QuestAlert quest(buzzer, led, settings);
 static WaterAlert water(settings);
 static ReminderAlert reminder;
-static MqttLink mqtt;
+static UsbLink usb;
 
-static void handleMessage(const MqttMessage& message) {
-    const char* json = message.payload;
-    if (strcmp(message.topic, SETTINGS_TOPIC) == 0) {
+static void handleMessage(const char* json) {
+    if (strstr(json, "\"type\":\"settings\"")) {
         settings.readFrom(json);
     } else if (strstr(json, "\"type\":\"quest\"")) {
         quest.start(strstr(json, "\"kind\":\"social\"") != nullptr);
@@ -40,12 +39,9 @@ int main() {
     buzzer.init();
     led.init();
     button.init();
-    mqtt.init();
 
     while (true) {
-        mqtt.update();
-        MqttMessage message;
-        while (mqtt.receive(message)) handleMessage(message);
+        while (const char* json = usb.receive()) handleMessage(json);
 
         if (button.wasPressed()) {
             quest.stop();
@@ -55,7 +51,7 @@ int main() {
 
         quest.update();
         reminder.update();
-        if (water.update()) mqtt.publish("water");
+        water.update();
 
         oled.clear();
         if (reminder.isShowing()) reminder.draw(oled);
