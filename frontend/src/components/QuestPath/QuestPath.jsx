@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { TEST_XP } from "../../data/questSettings";
 import PlayerLevelHud from "../PlayerLevelHud";
 import Mascot from "./Mascot";
 import QuestBanner from "./QuestBanner";
@@ -49,7 +48,6 @@ function QuestPath({ quests, children }) {
           <PlayerLevelHud
             progress={quests.progress}
             levels={data.levels}
-            onAddXp={() => quests.addXp(TEST_XP)}
           />
         </header>
 

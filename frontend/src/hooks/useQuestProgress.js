@@ -1,17 +1,14 @@
-import { getLevelFromXp } from "../utils/getLevelFromXp";
+import { PATH_THEMES } from "../data/pathThemes";
 import { useQuestAlarm } from "./useQuestAlarm";
-import { useSavedState } from "./useSavedState";
 
 // All the progress logic for one path. Quests are done in order,
 // so the next node is simply the first one that is not completed.
-export function useQuestProgress(data, alarmMinutes) {
-  const nodes = data.units.flatMap((unit) => unit.nodes);
-  const [completedIds, setCompletedIds] = useSavedState(`${data.id}-completed`, []);
-  const [totalXp, setTotalXp] = useSavedState(`${data.id}-xp`, () =>
-    nodes
-      .filter((node) => completedIds.includes(node.id))
-      .reduce((sum, node) => sum + (node.xpReward ?? 0), 0)
-  );
+export function useQuestProgress({ api, paths, user, setUser }, kind, alarmMinutes) {
+  const path = paths?.[kind];
+  const progress = user?.progress[kind];
+  const data = { id: kind, ...PATH_THEMES[kind], ...path };
+  const nodes = path ? path.units.flatMap((unit) => unit.nodes) : [];
+  const completedIds = progress?.completedIds ?? [];
 
   const nextNode = nodes.find((node) => !completedIds.includes(node.id));
   const alarm = useQuestAlarm(data, alarmMinutes, Boolean(nextNode));
@@ -20,27 +17,12 @@ export function useQuestProgress(data, alarmMinutes) {
   const isTrophy = nextNode?.kind === "trophy";
   const isUnlocked = isTrophy || alarm.hasRung;
 
-  function addXp(amount) {
-    setTotalXp(totalXp + amount);
-  }
-
-  function completeNext() {
+  async function completeNext() {
     if (!nextNode || !isUnlocked) return;
-    setCompletedIds([...completedIds, nextNode.id]);
-    if (isTrophy) return;
-    addXp(nextNode.xpReward);
-    alarm.restart();
+    const newProgress = await api.post(`/me/quests/${nextNode.id}/complete`);
+    setUser((current) => ({ ...current, progress: { ...current.progress, [kind]: newProgress } }));
+    if (!isTrophy) alarm.restart();
   }
 
-  return {
-    data,
-    nodes,
-    nextNode,
-    isUnlocked,
-    completedIds,
-    alarm,
-    progress: getLevelFromXp(totalXp),
-    addXp,
-    completeNext,
-  };
+  return { data, nodes, nextNode, isUnlocked, completedIds, alarm, progress, completeNext };
 }

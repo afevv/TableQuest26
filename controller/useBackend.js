@@ -8,10 +8,14 @@ export function useBackend() {
   const api = useMemo(() => createApi(getToken), [getToken]);
   const [config, setConfig] = useState(null);
   const [user, setUser] = useState(null);
+  const [paths, setPaths] = useState(null);
 
   useEffect(() => {
     if (!isSignedIn || !clerkUser) return;
     api.get("/config").then(setConfig);
+    Promise.all([api.get("/paths/exercise"), api.get("/paths/social")]).then(
+      ([exercise, social]) => setPaths({ exercise, social })
+    );
     api
       .post("/login", {
         name: clerkUser.fullName || clerkUser.username,
@@ -20,5 +24,5 @@ export function useBackend() {
       .then(setUser);
   }, [isSignedIn, clerkUser, api]);
 
-  return { api, config, user, setUser, isLoading: !config || !user };
+  return { api, config, user, setUser, paths, isLoading: !config || !user || !paths };
 }

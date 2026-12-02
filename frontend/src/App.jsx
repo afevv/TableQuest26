@@ -8,13 +8,11 @@ import SpaceJourney from './pages/SpaceJourney'
 import Settings from './pages/Settings'
 import AboutUs from './pages/AboutUs'
 import AlarmToast from './components/AlarmToast'
-import { EXERCISE_PAGE_DATA } from './data/exercisePage'
-import { SOCIAL_PAGE_DATA } from './data/socialPage'
 import { ALARM_MINUTES } from './data/questSettings'
 import { useQuestProgress } from './hooks/useQuestProgress'
 import { useSavedNumber } from './hooks/useSavedState'
 import { startPicoBridge } from './utils/picoBridge'
-import { useBackend } from './controller/useBackend'
+import { useBackend } from '../../controller/useBackend'
 
 function Loading() {
   return <p className="min-h-screen bg-[#171717] p-6 text-white">Loading…</p>
@@ -30,8 +28,8 @@ function App() {
   )
 
   // Kept here so the alarms ring on every page.
-  const exercise = useQuestProgress(EXERCISE_PAGE_DATA, questInterval)
-  const social = useQuestProgress(SOCIAL_PAGE_DATA, questInterval)
+  const exercise = useQuestProgress(backend, 'exercise', questInterval)
+  const social = useQuestProgress(backend, 'social', questInterval)
   const ringing = [exercise, social].filter(({ alarm }) => alarm.isRinging)
 
   return (
