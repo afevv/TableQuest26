@@ -6,6 +6,7 @@ import ReminderSettings from "../components/Settings/ReminderSettings";
 import TableSimulator from "../components/Settings/TableSimulator";
 import WaterSettings from "../components/Settings/WaterSettings";
 import Sidebar from "../components/Sidebar";
+import { connectPico } from "../../../controller/pico/picoBridge";
 
 // Pico quest outputs: physical quests use Sound 1 + a blue LED pulse; social quests use Sound 2 + an orange pulse.
 function Settings({ backend }) {
@@ -28,6 +29,15 @@ function Settings({ backend }) {
         <div className="mx-auto max-w-[1000px] space-y-5">
           <h1 className="mt-5 text-white/75 font-bold text-sm md:text-base lg:text-lg xl:text-xl">SETTINGS</h1>
           <TableSimulator backend={backend} />
+          {navigator.serial && (
+            <button
+              type="button"
+              onClick={connectPico}
+              className="h-11 w-full rounded-xl bg-white/10 text-sm font-bold text-white hover:bg-white/15"
+            >
+              Connect desk (USB)
+            </button>
+          )}
           <AlertSettings settings={draft} limits={config.settings} onChange={changeSettings} />
           <WaterSettings settings={draft} limits={config.settings} onChange={changeSettings} />
           <button

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 import { Routes, Route, Navigate, Outlet } from 'react-router'
 import { Show } from '@clerk/react'
 import Introduction from './pages/Introduction'
@@ -9,7 +9,7 @@ import Settings from './pages/Settings'
 import AboutUs from './pages/AboutUs'
 import AlarmToast from './components/AlarmToast'
 import { useBackend } from '../../controller/backend/useBackend'
-import { startPicoBridge } from '../../controller/pico/picoBridge'
+import { updatePico } from '../../controller/pico/picoBridge'
 import { useQuestProgress } from '../../controller/quests/useQuestProgress'
 
 function Loading() {
@@ -20,16 +20,9 @@ function App() {
   const backend = useBackend()
   const settings = backend.user?.settings
   const reminders = backend.user?.reminders
-  const pico = useRef(null)
 
   useEffect(() => {
-    const bridge = startPicoBridge()
-    pico.current = bridge
-    return () => bridge.stop()
-  }, [])
-
-  useEffect(() => {
-    if (settings) pico.current.update(settings, reminders)
+    if (settings) updatePico(settings, reminders)
   }, [settings, reminders])
 
   // Kept here so the alarms ring on every page.
