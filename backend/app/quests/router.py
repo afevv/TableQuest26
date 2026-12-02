@@ -1,9 +1,11 @@
+from datetime import timedelta
+
 from fastapi import APIRouter, Depends, HTTPException
 
-from app.common import clean, now
+from app.common import clean, find_user, now
 from app.db import get_db
 from app.gateway.auth import get_current_user
-from app.quests.models import CompleteRequest, PathKind, PathProgress, QuestPath
+from app.quests.models import CompleteRequest, PathKind, PathProgress, People, QuestPath
 from app.quests.progression import (
     active_quests,
     completed_ids,
@@ -42,6 +44,7 @@ async def complete_quest(quest_id: str, body: CompleteRequest | None = None,
         "userId": user["_id"], "questId": quest_id, "path": path, "label": quest["label"],
         "status": "completed", "xpAwarded": xp, "workDay": timestamp.date().isoformat(),
         "completedAt": timestamp, "moodRating": body.moodRating,
+        "colleagueId": body.colleagueId,
     })
 
     new_total = total_xp(user, path) + xp
@@ -49,3 +52,23 @@ async def complete_quest(quest_id: str, body: CompleteRequest | None = None,
                               {"$set": {f"progress.{path}.totalXp": new_total}})
     level_xp = (await get_game_config(db))["levelXp"]
     return {"completedIds": [*done, quest_id], **level_from_xp(new_total, level_xp)}
+
+
+@router.get("/me/people", response_model=People)
+async def get_people(user=Depends(get_current_user), db=Depends(get_db)):
+    today = now().date()
+    week_start = (today - timedelta(days=today.weekday())).isoformat()
+    last_week_start = (today - timedelta(days=today.weekday() + 7)).isoformat()
+    logs = await db.questLogs.find({
+        "userId": user["_id"], "colleagueId": {"$ne": None},
+        "workDay": {"$gte": last_week_start},
+    }).to_list()
+
+    this_week = {log["colleagueId"] for log in logs if log["workDay"] >= week_start}
+    last_week = {log["colleagueId"] for log in logs if log["workDay"] < week_start}
+    people = []
+    for colleague_id in sorted(this_week):
+        colleague = await find_user(db, colleague_id)
+        if colleague:
+            people.append({"id": colleague_id, "name": colleague["name"]})
+    return {"people": people, "lastWeekCount": len(last_week)}

@@ -62,3 +62,14 @@ class PathProgress(BaseModel):
 
 class CompleteRequest(BaseModel):
     moodRating: int | None = None
+    colleagueId: str | None = None
+
+
+class Colleague(BaseModel):
+    id: str
+    name: str
+
+
+class People(BaseModel):
+    people: list[Colleague]
+    lastWeekCount: int

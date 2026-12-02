@@ -5,7 +5,7 @@ from pymongo import ReturnDocument
 from app.common import clean, find_user, now, user_out
 from app.db import get_db
 from app.gateway.auth import get_clerk_id, get_current_user, require_admin
-from app.quests.models import Quest, QuestIn
+from app.quests.models import Colleague, Quest, QuestIn
 from app.quests.progression import get_game_config
 from app.gateway.models import (
     DepartmentUpdate,
@@ -47,6 +47,12 @@ async def login(body: LoginRequest | None = None, clerk_id: str = Depends(get_cl
 @router.get("/me", response_model=User)
 async def get_me(user=Depends(get_current_user), db=Depends(get_db)):
     return await user_out(db, user)
+
+
+@router.get("/users", response_model=list[Colleague])
+async def list_colleagues(user=Depends(get_current_user), db=Depends(get_db)):
+    users = await db.users.find({"_id": {"$ne": user["_id"]}}).to_list()
+    return [{"id": u.get("authId") or str(u["_id"]), "name": u["name"]} for u in users]
 
 
 @router.put("/me/settings", response_model=UserSettings)
