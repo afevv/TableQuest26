@@ -1,8 +1,8 @@
 import { formatDistance, getLastStop, getNextStop } from "../../data/milestones"
 
-function SpaceJourney_footer({ traveled = 0, teamName }) {
-    const lastStop = getLastStop(traveled)
-    const nextStop = getNextStop(traveled)
+function SpaceJourney_footer({ milestones, traveled, teamName }) {
+    const lastStop = getLastStop(milestones, traveled)
+    const nextStop = getNextStop(milestones, traveled)
 
     return (
       <section className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-6">

@@ -1,25 +1,25 @@
 import rocket from "../../assets/space/rocket.svg"
-import { MILESTONES, formatDistance } from "../../data/milestones"
+import { MILESTONE_ICONS, formatDistance } from "../../data/milestones"
 
-function getLevelFromXp(traveled) {
-  const n = MILESTONES.length
-  const reached = MILESTONES.findLastIndex((m) => traveled >= m.distance)
+function getLevelFromXp(milestones, traveled) {
+  const n = milestones.length
+  const reached = milestones.findLastIndex((m) => traveled >= m.distance)
 
-  if (reached === -1) return (traveled / MILESTONES[0].distance) * (0.5 / n) * 100
+  if (reached === -1) return (traveled / milestones[0].distance) * (0.5 / n) * 100
   if (reached === n - 1) return 100
 
-  const from = MILESTONES[reached].distance
-  const to = MILESTONES[reached + 1].distance
+  const from = milestones[reached].distance
+  const to = milestones[reached + 1].distance
   const fraction = Math.log(traveled / from) / Math.log(to / from)
   return ((reached + 0.5 + fraction) / n) * 100
 }
 
-function Planet({ icon, name }) {
-  return <img src={icon} alt={name} className="w-12 h-12" />
+function Planet({ id, name }) {
+  return <img src={MILESTONE_ICONS[id]} alt={name} className="w-12 h-12" />
 }
 
-function MilestoneBar({ traveled = 0.1 }) {
-  const progress = getLevelFromXp(traveled)
+function MilestoneBar({ milestones, traveled }) {
+  const progress = getLevelFromXp(milestones, traveled)
 
   return (
     <div className="card bg-[#262626] w-full shadow-md mt-10 rounded-3xl">
@@ -44,13 +44,13 @@ function MilestoneBar({ traveled = 0.1 }) {
 
             <ol
               className="grid"
-              style={{ gridTemplateColumns: `repeat(${MILESTONES.length}, minmax(0, 1fr))` }}
+              style={{ gridTemplateColumns: `repeat(${milestones.length}, minmax(0, 1fr))` }}
             >
-              {MILESTONES.map((m) => {
+              {milestones.map((m) => {
                 const reached = traveled >= m.distance
                 return (
                   <li
-                    key={m.name}
+                    key={m.id}
                     className={`flex flex-col items-center gap-3 text-center ${reached ? "" : "opacity-50"}`}
                   >
                     <span

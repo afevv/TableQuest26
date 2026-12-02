@@ -8,17 +8,17 @@ import saturn from "../assets/space/10-saturn.svg"
 import galaxy from "../assets/space/13-galaxy.svg"
 import deepSpace from "../assets/space/16-deep-space.svg"
 
-export const MILESTONES = [
-  { name: "Launchpad",    distance: 0.1,    icon: launchpad },
-  { name: "Leave Earth",  distance: 1,      icon: leaveEarth },
-  { name: "Earth orbit",  distance: 10,     icon: earthOrbit },
-  { name: "Moon mission", distance: 100,    icon: moon },
-  { name: "Mars mission", distance: 500,    icon: mars },
-  { name: "Jupiter",      distance: 1000,   icon: jupiter },
-  { name: "Saturn",       distance: 5000,   icon: saturn },
-  { name: "Galaxy",       distance: 10000,  icon: galaxy },
-  { name: "Deep space",   distance: 100000, icon: deepSpace },
-]
+export const MILESTONE_ICONS = {
+  launchpad,
+  "leave-earth": leaveEarth,
+  "earth-orbit": earthOrbit,
+  moon,
+  mars,
+  jupiter,
+  saturn,
+  galaxy,
+  "deep-space": deepSpace,
+}
 
 export function formatDistance(meters) {
   if (meters < 1) {
@@ -32,10 +32,10 @@ export function formatDistance(meters) {
   return `${meters.toLocaleString("en-US", { maximumFractionDigits: 2 })} m`
 }
 
-export function getLastStop(traveled) {
-  return MILESTONES.findLast((m) => traveled >= m.distance) ?? null
+export function getLastStop(milestones, traveled) {
+  return milestones.findLast((m) => traveled >= m.distance) ?? null
 }
 
-export function getNextStop(traveled) {
-  return MILESTONES.find((m) => traveled < m.distance) ?? null
+export function getNextStop(milestones, traveled) {
+  return milestones.find((m) => traveled < m.distance) ?? null
 }

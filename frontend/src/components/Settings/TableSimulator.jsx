@@ -1,16 +1,4 @@
-import { useSavedState } from "../../hooks/useSavedState";
 import SettingsCard from "./SettingsCard";
-
-const MAX_TABLE_LEVEL = 4;
-const START = { level: 0, lastMovement: null };
-
-// Ignores a saved value that is not a valid table position.
-function cleanTable(saved) {
-  const isValid =
-    Number.isInteger(saved.level) && [null, "up", "down"].includes(saved.lastMovement);
-  if (!isValid) return START;
-  return { ...saved, level: Math.min(MAX_TABLE_LEVEL, Math.max(0, saved.level)) };
-}
 
 function MoveButton({ direction, label, onMove, disabled }) {
   return (
@@ -26,18 +14,29 @@ function MoveButton({ direction, label, onMove, disabled }) {
   );
 }
 
-// Temporary simulator: level 0 is the lowest position and level 4 is the highest.
-// Replace the saved state with the table level and storage from SimulatorAPI.
-function TableSimulator() {
-  const [{ level, lastMovement }, setTable] = useSavedState(
-    "tablequest-simulator-table-test",
-    START,
-    cleanTable
-  );
+// Temporary simulator: level 0 is the lowest position and maxLevel is the highest.
+// Replace the backend move with the table level from SimulatorAPI.
+function TableSimulator({ backend: { api, config, user, setUser } }) {
+  const { level, lastMovement } = user.desk;
+  const { maxLevel: MAX_TABLE_LEVEL, metersPerStep } = config.desk;
+
+  function setDesk(desk) {
+    setUser((current) => ({ ...current, desk }));
+  }
 
   // Map "up"/"down" to SimulatorAPI commands and update the level from its response.
-  function moveTable(direction) {
-    setTable({ level: level + (direction === "up" ? 1 : -1), lastMovement: direction });
+  async function moveTable(direction) {
+    const before = user.desk;
+    setDesk({
+      level: level + (direction === "up" ? 1 : -1),
+      lastMovement: direction,
+      traveled: before.traveled + metersPerStep,
+    });
+    try {
+      setDesk(await api.post("/me/desk/move", { direction }));
+    } catch {
+      setDesk(before);
+    }
   }
 
   return (
