@@ -4,7 +4,7 @@ from zoneinfo import ZoneInfo
 from bson import ObjectId
 
 from app.config import get_settings
-from app.quests.progression import PATHS, get_game_config, path_progress
+from app.quests.progression import PATHS, path_progress
 
 
 def to_json(value):
@@ -26,10 +26,9 @@ async def find_user(db, user_id: str) -> dict:
 
 
 async def user_response(db, user: dict) -> dict:
-    config = await get_game_config(db)
-    out = to_json(user)
-    out["id"] = out.pop("authId", None) or out["id"]
-    out["progress"] = {
-        path: await path_progress(db, user, path, config["levelXp"]) for path in PATHS
-    }
-    return out
+    response = to_json(user)
+    response["id"] = user["authId"]
+    response["progress"] = {}
+    for path in PATHS:
+        response["progress"][path] = await path_progress(db, user, path)
+    return response
