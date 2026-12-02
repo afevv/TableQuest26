@@ -49,7 +49,7 @@ class Reminder(ReminderIn):
 
 
 class User(BaseModel):
-    id: str  # Clerk user id
+    id: str
     companyId: str | None = None
     name: str
     avatarUrl: str | None = None
@@ -67,7 +67,7 @@ class LoginRequest(BaseModel):
 
 
 class DepartmentUpdate(BaseModel):
-    department: str | None  # None = not in any department
+    department: str | None
 
 
 class RoleUpdate(BaseModel):

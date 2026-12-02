@@ -29,14 +29,13 @@ async def get_config(db=Depends(get_db)):
 @router.post("/auth/login", response_model=User)
 async def login(body: LoginRequest | None = None, clerk_id: str = Depends(get_clerk_id),
                 db=Depends(get_db)):
-    """Called by the frontend after a Clerk sign-in/sign-up. Creates the user on first login."""
     body = body or LoginRequest()
     user = await db.users.find_one_and_update(
         {"authId": clerk_id},
         {"$setOnInsert": {
             "authId": clerk_id,
             "name": body.name or "TableQuest user",
-            "role": "user",  # new users are never admins; change it with /admin/users/{id}/role
+            "role": "user",
             "createdAt": now(),
         }},
         upsert=True,
@@ -45,7 +44,6 @@ async def login(body: LoginRequest | None = None, clerk_id: str = Depends(get_cl
     return await user_out(db, user)
 
 
-# --- The signed-in user (found from the token) ---
 
 @router.get("/users/me", response_model=User)
 async def get_me(user=Depends(get_current_user), db=Depends(get_db)):
@@ -66,7 +64,6 @@ async def save_settings(body: UserSettings, user=Depends(get_current_user), db=D
 @router.put("/users/me/department", response_model=User)
 async def set_department(body: DepartmentUpdate, user=Depends(get_current_user),
                          db=Depends(get_db)):
-    """The department the user races for. None leaves the Department Race."""
     await db.users.update_one({"_id": user["_id"]}, {"$set": {"department": body.department}})
     return await user_out(db, {**user, "department": body.department})
 
@@ -104,7 +101,6 @@ async def delete_reminder(reminder_id: str, user=Depends(get_current_user), db=D
     )
 
 
-# --- Admin (only users with role "admin") ---
 
 admin = APIRouter(prefix="/admin", dependencies=[Depends(require_admin)])
 
@@ -159,7 +155,6 @@ async def update_quest(slug: str, body: QuestIn, db=Depends(get_db)):
 
 @admin.delete("/quests/{slug}", status_code=status.HTTP_204_NO_CONTENT)
 async def deactivate_quest(slug: str, db=Depends(get_db)):
-    """Soft delete: keeps questLogs pointing at a valid quest."""
     result = await db.quests.update_one({"slug": slug}, {"$set": {"active": False}})
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="Quest not found")

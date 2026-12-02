@@ -18,7 +18,6 @@ def test_login_creates_new_user_as_plain_user(client, db):
     assert res.json()["id"] == "user_new456"
     assert res.json()["name"] == "Ana"
     assert res.json()["role"] == "user"
-    # Logging in again returns the same user instead of creating another one.
     client.post("/auth/login", json={"name": "Ana"})
     assert db.users.count_documents({}) == 2
 

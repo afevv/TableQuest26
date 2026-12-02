@@ -13,7 +13,6 @@ from app.main import app
 
 USER_ID = ObjectId()
 CLERK_ID = "user_test123"
-# A small game config for tests, so they don't depend on the real one in the database.
 GAME_CONFIG = {
     "levelXp": [100, 150, 200],
     "settings": {
@@ -106,6 +105,5 @@ def client(db):
 
 @pytest.fixture
 def admin_client(client, db):
-    """The same client, with the test user made an admin."""
     db.users.update_one({"authId": CLERK_ID}, {"$set": {"role": "admin"}})
     return client

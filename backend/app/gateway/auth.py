@@ -13,7 +13,6 @@ bearer = HTTPBearer(auto_error=False)
 
 @lru_cache
 def _jwks_client() -> jwt.PyJWKClient:
-    # Clerk's public keys; PyJWKClient caches them after the first request.
     return jwt.PyJWKClient(f"{get_settings().clerk_issuer}/.well-known/jwks.json")
 
 
@@ -24,7 +23,6 @@ def _unauthorized() -> HTTPException:
 
 
 def get_clerk_id(creds: HTTPAuthorizationCredentials | None = Depends(bearer)) -> str:
-    """Verifies the Clerk session token and returns the Clerk user id (e.g. user_2abc...)."""
     if creds is None:
         raise _unauthorized()
     settings = get_settings()
@@ -35,14 +33,12 @@ def get_clerk_id(creds: HTTPAuthorizationCredentials | None = Depends(bearer)) -
                             options={"require": ["sub", "exp", "iss"]})
     except jwt.PyJWTError:
         raise _unauthorized()
-    # azp = the site that requested the token; only accept our own frontend.
     if claims.get("azp") and claims["azp"] not in settings.cors_origins:
         raise _unauthorized()
     return claims["sub"]
 
 
 async def get_current_user(clerk_id: str = Depends(get_clerk_id), db=Depends(get_db)) -> dict:
-    """The signed-in user, found from the token. The frontend calls /auth/login first."""
     user = await find_user(db, clerk_id)
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,

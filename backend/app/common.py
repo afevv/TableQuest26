@@ -24,7 +24,6 @@ def now() -> datetime:
 
 
 async def find_user(db, user_id: str) -> dict:
-    """user_id is the Clerk user id, stored as authId."""
     return await db.users.find_one({"authId": user_id})
 
 
@@ -35,7 +34,6 @@ def total_xp(user: dict, quest_type: str) -> int:
 async def user_out(db, user: dict) -> dict:
     config = await get_game_config(db)
     out = clean(user)
-    # The public user id is the Clerk id; Mongo's _id stays internal.
     out["id"] = out.pop("authId", None) or out["id"]
     out.setdefault("settings", default_values(config["settings"]))
     out["progress"] = {
