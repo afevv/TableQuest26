@@ -5,12 +5,11 @@ from pymongo import ReturnDocument
 from app.common import clean, find_user, now, user_out
 from app.db import get_db
 from app.gateway.auth import get_clerk_id, get_current_user, require_admin
+from app.quests.models import Quest, QuestIn
 from app.quests.progression import default_values, get_game_config
 from app.gateway.models import (
-    AdminQuest,
     DepartmentUpdate,
     LoginRequest,
-    QuestIn,
     Reminder,
     ReminderIn,
     RoleUpdate,
@@ -101,7 +100,6 @@ async def delete_reminder(reminder_id: str, user=Depends(get_current_user), db=D
     )
 
 
-
 admin = APIRouter(prefix="/admin", dependencies=[Depends(require_admin)])
 
 
@@ -130,32 +128,32 @@ async def delete_user(user_id: str, db=Depends(get_db)):
     await db.users.delete_one({"_id": user["_id"]})
 
 
-@admin.get("/quests", response_model=list[AdminQuest])
+@admin.get("/quests", response_model=list[Quest])
 async def list_all_quests(db=Depends(get_db)):
     return clean(await db.quests.find().to_list())
 
 
-@admin.post("/quests", response_model=AdminQuest, status_code=status.HTTP_201_CREATED)
-async def create_quest(body: QuestIn, db=Depends(get_db)):
-    if await db.quests.find_one({"slug": body.slug}):
-        raise HTTPException(status_code=409, detail="Slug already exists")
+@admin.post("/quests", response_model=Quest, status_code=status.HTTP_201_CREATED)
+async def create_quest(body: Quest, db=Depends(get_db)):
+    if await db.quests.find_one({"_id": body.id}):
+        raise HTTPException(status_code=409, detail="Quest id already exists")
     quest = body.model_dump()
+    quest["_id"] = quest.pop("id")
     await db.quests.insert_one(quest)
     return clean(quest)
 
 
-@admin.put("/quests/{slug}", response_model=AdminQuest)
-async def update_quest(slug: str, body: QuestIn, db=Depends(get_db)):
-    quest = await db.quests.find_one({"slug": slug})
-    if quest is None:
+@admin.put("/quests/{quest_id}", response_model=Quest)
+async def update_quest(quest_id: str, body: QuestIn, db=Depends(get_db)):
+    result = await db.quests.update_one({"_id": quest_id}, {"$set": body.model_dump()})
+    if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="Quest not found")
-    await db.quests.update_one({"_id": quest["_id"]}, {"$set": body.model_dump()})
-    return clean({"_id": quest["_id"], **body.model_dump()})
+    return {"id": quest_id, **body.model_dump()}
 
 
-@admin.delete("/quests/{slug}", status_code=status.HTTP_204_NO_CONTENT)
-async def deactivate_quest(slug: str, db=Depends(get_db)):
-    result = await db.quests.update_one({"slug": slug}, {"$set": {"active": False}})
+@admin.delete("/quests/{quest_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def deactivate_quest(quest_id: str, db=Depends(get_db)):
+    result = await db.quests.update_one({"_id": quest_id}, {"$set": {"active": False}})
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="Quest not found")
 

@@ -1,12 +1,10 @@
 from datetime import datetime
-from typing import get_args
 from zoneinfo import ZoneInfo
 
 from bson import ObjectId
 
 from app.config import get_settings
-from app.quests.models import QuestType
-from app.quests.progression import default_values, get_game_config, level_from_xp
+from app.quests.progression import PATHS, default_values, get_game_config, path_progress
 
 
 def clean(value):
@@ -27,17 +25,12 @@ async def find_user(db, user_id: str) -> dict:
     return await db.users.find_one({"authId": user_id})
 
 
-def total_xp(user: dict, quest_type: str) -> int:
-    return (user.get("progress", {}).get(quest_type) or {}).get("totalXp", 0)
-
-
 async def user_out(db, user: dict) -> dict:
     config = await get_game_config(db)
     out = clean(user)
     out["id"] = out.pop("authId", None) or out["id"]
     out.setdefault("settings", default_values(config["settings"]))
     out["progress"] = {
-        quest_type: level_from_xp(total_xp(user, quest_type), config["levelXp"])
-        for quest_type in get_args(QuestType)
+        path: await path_progress(db, user, path, config["levelXp"]) for path in PATHS
     }
     return out

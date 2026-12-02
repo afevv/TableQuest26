@@ -15,6 +15,10 @@ USER_ID = ObjectId()
 CLERK_ID = "user_test123"
 GAME_CONFIG = {
     "levelXp": [100, 150, 200],
+    "paths": {
+        "exercise": {"title": "From trees to desk", "levels": ["Branch Reacher", "Tree Climber"]},
+        "social": {"title": "From pair to tribe", "levels": ["Quiet Observer"]},
+    },
     "settings": {
         "alertMode": {"default": "both"},
         "steadyLight": {"default": True},
@@ -77,10 +81,11 @@ class FakeDatabase:
         return FakeCollection(self.db[name])
 
 
-def make_quest(slug, order, prerequisite):
-    return {"slug": slug, "type": "exercise", "kind": "exercise", "title": slug,
-            "xpReward": 25, "order": order, "prerequisiteSlug": prerequisite,
-            "unit": {"id": "unit-1", "title": "Unit 1", "order": 1}, "active": True}
+def make_quest(quest_id, order, kind="exercise", xp=25):
+    return {"_id": quest_id, "path": "exercise", "kind": kind, "label": quest_id,
+            "duration": "2 min", "xpReward": xp, "order": order,
+            "unit": {"id": "reach", "title": "Stage 1 · Reach", "emoji": "🌳", "order": 1},
+            "active": True}
 
 
 @pytest.fixture
@@ -94,8 +99,9 @@ def client(db):
                          "name": "Test User", "role": "user"})
     db.gameConfig.insert_one({"_id": "default", **GAME_CONFIG})
     db.quests.insert_many([
-        make_quest("table-lat-stretch", 1, None),
-        make_quest("chest-opener", 2, "table-lat-stretch"),
+        make_quest("table-lat-stretch", 1),
+        make_quest("chest-opener", 2),
+        make_quest("exercise-reach-trophy", 3, kind="trophy", xp=0),
     ])
     app.dependency_overrides[get_db] = lambda: FakeDatabase(db)
     app.dependency_overrides[get_clerk_id] = lambda: CLERK_ID

@@ -1,3 +1,6 @@
+PATHS = ("exercise", "social")
+
+
 async def get_game_config(db) -> dict:
     return await db.gameConfig.find_one({"_id": "default"}, {"_id": 0})
 
@@ -18,3 +21,26 @@ def level_from_xp(total_xp: int, level_xp: list[int]) -> dict:
         xp -= needed_xp(level, level_xp)
         level += 1
     return {"totalXp": total_xp, "level": level, "xp": xp, "needed": needed_xp(level, level_xp)}
+
+
+def total_xp(user: dict, path: str) -> int:
+    return (user.get("progress", {}).get(path) or {}).get("totalXp", 0)
+
+
+async def active_quests(db, path: str) -> list[dict]:
+    cursor = db.quests.find({"path": path, "active": True})
+    return await cursor.sort([("unit.order", 1), ("order", 1)]).to_list()
+
+
+async def completed_ids(db, user_oid, path: str) -> list[str]:
+    logs = await db.questLogs.find(
+        {"userId": user_oid, "path": path, "status": "completed"}, {"questId": 1}
+    ).to_list()
+    return [log["questId"] for log in logs]
+
+
+async def path_progress(db, user: dict, path: str, level_xp: list[int]) -> dict:
+    return {
+        "completedIds": await completed_ids(db, user["_id"], path),
+        **level_from_xp(total_xp(user, path), level_xp),
+    }

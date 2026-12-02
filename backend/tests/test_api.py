@@ -49,13 +49,52 @@ def test_set_and_leave_department(client):
     assert client.get("/users/me").json()["department"] is None
 
 
+def test_get_path_uses_frontend_names(client):
+    res = client.get("/paths/exercise")
+    assert res.status_code == 200
+    path = res.json()
+    assert path["kind"] == "exercise"
+    assert path["title"] == "From trees to desk"
+    assert path["levels"] == ["Branch Reacher", "Tree Climber"]
+    [unit] = path["units"]
+    assert unit == {**unit, "id": "reach", "title": "Stage 1 · Reach", "emoji": "🌳"}
+    assert [n["id"] for n in unit["nodes"]] == [
+        "table-lat-stretch", "chest-opener", "exercise-reach-trophy"]
+    assert unit["nodes"][0] == {
+        "id": "table-lat-stretch", "kind": "exercise", "label": "table-lat-stretch",
+        "description": "", "alternative": None, "guideSteps": [], "muscleWiki": None,
+        "duration": "2 min", "xpReward": 25,
+    }
+
+
 def test_complete_quest_gives_xp(client):
     res = client.post("/users/me/quests/table-lat-stretch/complete")
     assert res.status_code == 200
-    assert res.json()["xpAwarded"] == 25
-    assert res.json()["level"]["totalXp"] == 25
+    assert res.json() == {"completedIds": ["table-lat-stretch"], "totalXp": 25,
+                          "level": 1, "xp": 25, "needed": 100}
 
 
-def test_locked_quest_is_refused(client):
-    res = client.post("/users/me/quests/chest-opener/complete")
-    assert res.status_code == 409
+def test_progress_is_part_of_me(client):
+    client.post("/users/me/quests/table-lat-stretch/complete")
+    progress = client.get("/users/me").json()["progress"]
+    assert progress["exercise"]["completedIds"] == ["table-lat-stretch"]
+    assert progress["exercise"]["totalXp"] == 25
+    assert progress["social"]["completedIds"] == []
+
+
+def test_quests_are_done_in_order(client):
+    assert client.post("/users/me/quests/chest-opener/complete").status_code == 409
+    client.post("/users/me/quests/table-lat-stretch/complete")
+    assert client.post("/users/me/quests/table-lat-stretch/complete").status_code == 409
+    assert client.post("/users/me/quests/chest-opener/complete").status_code == 200
+
+
+def test_trophy_gives_no_xp(client):
+    client.post("/users/me/quests/table-lat-stretch/complete")
+    client.post("/users/me/quests/chest-opener/complete")
+    res = client.post("/users/me/quests/exercise-reach-trophy/complete")
+    assert res.json()["totalXp"] == 50
+
+
+def test_unknown_quest_is_not_found(client):
+    assert client.post("/users/me/quests/nope/complete").status_code == 404

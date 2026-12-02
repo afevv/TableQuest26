@@ -3,7 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from app.quests.models import QuestBase
+from app.quests.models import PathProgress
 
 
 class WaterSettings(BaseModel):
@@ -19,13 +19,6 @@ class UserSettings(BaseModel):
     workStart: str
     shiftHours: int
     water: WaterSettings
-
-
-class PathProgress(BaseModel):
-    totalXp: int
-    level: int
-    xp: int
-    needed: int
 
 
 class Progress(BaseModel):
@@ -72,11 +65,3 @@ class DepartmentUpdate(BaseModel):
 
 class RoleUpdate(BaseModel):
     role: Literal["user", "admin"]
-
-
-class QuestIn(QuestBase):
-    active: bool = True
-
-
-class AdminQuest(QuestIn):
-    id: str

@@ -2,65 +2,63 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-QuestType = Literal["exercise", "social"]
+PathKind = Literal["exercise", "social"]
 
 
 class Unit(BaseModel):
     id: str
     title: str
-    order: int
     emoji: str | None = None
+    order: int
 
 
-class QuestBase(BaseModel):
-    slug: str
-    type: QuestType
+class NodeBase(BaseModel):
     kind: Literal["exercise", "social", "trophy"]
-    title: str
+    label: str
     description: str = ""
     alternative: str | None = None
     guideSteps: list[str] = []
     muscleWiki: str | None = None
+    duration: str = ""
     xpReward: int = 0
-    unit: Unit
-    order: int
-    prerequisiteSlug: str | None = None
-    requiresDeskLowering: bool = False
 
 
-class Quest(QuestBase):
+class Node(NodeBase):
     id: str
 
 
-class PathUnit(Unit):
-    quests: list[Quest]
+class QuestIn(NodeBase):
+    path: PathKind
+    unit: Unit
+    order: int
+    active: bool = True
+
+
+class Quest(QuestIn):
+    id: str
+
+
+class PathUnit(BaseModel):
+    id: str
+    title: str
+    emoji: str | None = None
+    nodes: list[Node]
 
 
 class QuestPath(BaseModel):
-    type: QuestType
+    kind: PathKind
+    title: str
+    levels: list[str]
     units: list[PathUnit]
 
 
-class LevelInfo(BaseModel):
+class PathProgress(BaseModel):
+    completedIds: list[str]
     totalXp: int
     level: int
     xp: int
     needed: int
 
 
-class QuestProgress(BaseModel):
-    type: QuestType
-    completed: list[str]
-    current: str | None
-    level: LevelInfo
-
-
 class CompleteRequest(BaseModel):
     moodRating: int | None = None
-
-
-class CompleteResult(BaseModel):
-    slug: str
-    xpAwarded: int
-    leveledUp: bool
-    level: LevelInfo
