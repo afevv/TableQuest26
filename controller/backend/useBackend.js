@@ -31,6 +31,15 @@ export function useBackend() {
     api.put("/me/admin-mode", { adminMode: newAdminMode });
   }
 
+  async function reloadPath(kind) {
+    const path = await api.get(`/paths/${kind}`);
+    setPaths((current) => ({ ...current, [kind]: path }));
+  }
+
+  async function reloadUser() {
+    setUser(await api.get("/me"));
+  }
+
   return {
     api,
     config,
@@ -38,6 +47,8 @@ export function useBackend() {
     user,
     setUser,
     paths,
+    reloadPath,
+    reloadUser,
     adminMode,
     setAdminMode,
     isLoading: !config || !user || !paths,
