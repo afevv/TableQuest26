@@ -17,6 +17,7 @@ ADMIN_PASSWORD = "test-password"
 GAME_CONFIG = {
     "adminPasswordHash": hash_password(ADMIN_PASSWORD),
     "levelXp": [100, 150, 200],
+    "paths": {"exercise": {"title": "Test path", "levels": ["One", "Two", "Three", "Four"]}},
     "desk": {"metersPerStep": 0.1},
     "settings": {
         "alertMode": {"default": "both"},
@@ -73,9 +74,9 @@ class FakeDatabase:
         return FakeCollection(self.db[name])
 
 
-def make_quest(quest_id, order):
-    return {"_id": quest_id, "path": "exercise", "kind": "exercise", "label": quest_id,
-            "xpReward": 25, "order": order, "active": True,
+def make_quest(quest_id, order, kind="exercise"):
+    return {"_id": quest_id, "path": "exercise", "kind": kind, "label": quest_id,
+            "duration": "2 min", "xpReward": 25, "order": order, "active": True,
             "unit": {"id": "reach", "title": "Reach", "order": 1}}
 
 
@@ -84,7 +85,11 @@ def client():
     db = mongomock.MongoClient()["tablequest"]
     db.users.insert_one(new_user(CLERK_ID, "Test User", None, GAME_CONFIG))
     db.gameConfig.insert_one({"_id": "default", **GAME_CONFIG})
-    db.quests.insert_many([make_quest("table-lat-stretch", 1), make_quest("chest-opener", 2)])
+    db.quests.insert_many([
+        make_quest("table-lat-stretch", 1),
+        make_quest("chest-opener", 2),
+        make_quest("reach-trophy", 3, kind="trophy"),
+    ])
     app.dependency_overrides[get_db] = lambda: FakeDatabase(db)
     app.dependency_overrides[get_clerk_id] = lambda: CLERK_ID
     yield TestClient(app)

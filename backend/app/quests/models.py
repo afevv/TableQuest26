@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 PathKind = Literal["exercise", "social"]
 
@@ -44,6 +44,45 @@ class PathProgress(BaseModel):
 
 class CompleteRequest(BaseModel):
     colleagueId: str | None = None
+
+
+class QuestFields(BaseModel):
+    label: str = Field(min_length=1)
+    description: str = ""
+    alternative: str | None = None
+    guideSteps: list[str] = []
+    muscleWiki: str | None = None
+    duration: str = Field(min_length=1)
+    xpReward: int = Field(ge=0)
+
+
+class NewQuest(QuestFields):
+    path: PathKind
+    unitId: str
+
+
+class AdminNode(Node):
+    active: bool
+
+
+class AdminUnit(BaseModel):
+    id: str
+    title: str
+    emoji: str | None = None
+    nodes: list[AdminNode]
+
+
+class ActiveUpdate(BaseModel):
+    active: bool
+
+
+class MoveRequest(BaseModel):
+    direction: Literal["up", "down"]
+
+
+class LevelsUpdate(BaseModel):
+    names: list[str]
+    levelXp: list[int]
 
 
 class Colleague(BaseModel):
