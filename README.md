@@ -1,5 +1,31 @@
 # TableQuest26 Frontend
 
+## How to run the whole project
+
+### Before you start
+
+- The backend and frontend dependencies are installed (`backend\.venv` and `frontend\node_modules`).
+- `backend\.env` and `frontend\.env` exist. If not, copy the `.env.example` next to them and fill it in.
+
+### Run it
+
+Double-click `run.cmd` in the project folder, or run it from a terminal:
+
+```powershell
+.\run.cmd
+```
+
+It opens two windows and then the web page:
+
+| Window | What runs | Address |
+|---|---|---|
+| TableQuest Backend | The backend | http://localhost:8000 |
+| TableQuest Frontend | The web page | http://localhost:5173 |
+
+### Stop it
+
+Close both windows.
+
 ```powershell
 cd frontend
 npm.cmd install
