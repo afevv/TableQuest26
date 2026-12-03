@@ -5,6 +5,7 @@ import progressIcon from "../assets/space/rocket.svg";
 import raceIcon from "../assets/icons/nav-race.svg";
 import settingsIcon from "../assets/icons/nav-settings.svg";
 import aboutUsIcon from "../assets/icons/nav-about.svg";
+import adminIcon from "../assets/icons/wrench-icon.svg";
 import { HOME_TABS } from "../data/homeTabs";
 import { getSavedHomeTab } from "../../../controller/storage/savedHomeTab";
 
@@ -16,6 +17,7 @@ const mainNavItems = [
 const footerNavItems = [
   { to: "/settings", label: "Settings", icon: settingsIcon, activeClass: "border-[#9ca3af] bg-[#9ca3af]/20 text-[#9ca3af]" },
   { to: "/about-us", label: "About Us", icon: aboutUsIcon, activeClass: "border-[#8b5cf6] bg-[#8b5cf6]/20 text-[#8b5cf6]" },
+  { to: "/admin", label: "Administrator", icon: adminIcon, activeClass: "border-[#f59e0b] bg-[#f59e0b]/20 text-[#f59e0b]" },
 ];
 
 function NavItem({ to, label, icon, activeClass }) {

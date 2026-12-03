@@ -1,13 +1,14 @@
 from bson import ObjectId
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pymongo import ReturnDocument
 
-from app.common import to_json, user_response
+from app.common import hash_password, to_json, user_response
 from app.db import Database
 from app.quests.models import Colleague, PathProgress
 from app.quests.progression import add_xp, get_game_config
 from app.Users.auth import Admin, ClerkId, CurrentUser, new_user
 from app.Users.models import (
+    AdminLogin,
     DepartmentUpdate,
     LoginRequest,
     Milestone,
@@ -23,7 +24,9 @@ router = APIRouter(tags=["users"])
 
 @router.get("/config")
 async def get_config(db: Database):
-    return await get_game_config(db)
+    config = await get_game_config(db)
+    config.pop("adminPasswordHash", None)
+    return config
 
 
 @router.post("/login", response_model=User)
@@ -101,6 +104,19 @@ async def delete_reminder(reminder_id: str, user: CurrentUser, db: Database):
         {"_id": user["_id"]},
         {"$pull": {"reminders": {"_id": ObjectId(reminder_id)}}},
     )
+
+
+@router.post("/admin/login", response_model=User)
+async def admin_login(request: AdminLogin, user: CurrentUser, db: Database):
+    config = await get_game_config(db)
+    if hash_password(request.password) != config.get("adminPasswordHash"):
+        raise HTTPException(status_code=403, detail="Wrong admin password")
+    await db.users.update_one(
+        {"_id": user["_id"]},
+        {"$set": {"role": "admin"}},
+    )
+    user["role"] = "admin"
+    return await user_response(db, user)
 
 
 @router.post("/admin/xp", response_model=PathProgress)

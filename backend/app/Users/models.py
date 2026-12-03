@@ -60,6 +60,10 @@ class LoginRequest(BaseModel):
     avatarUrl: str | None = None
 
 
+class AdminLogin(BaseModel):
+    password: str
+
+
 class DepartmentUpdate(BaseModel):
     department: str | None
 

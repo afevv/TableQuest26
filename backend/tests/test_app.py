@@ -1,6 +1,7 @@
 from app.main import app
 from app.quests.progression import level_from_xp
 from app.Users.auth import get_clerk_id
+from tests.conftest import ADMIN_PASSWORD
 
 
 def test_new_user_gets_factory_values(client):
@@ -27,6 +28,21 @@ def test_quests_are_done_in_order(client):
 
 def test_level_up_keeps_leftover_xp():
     assert level_from_xp(130, [100, 150]) == {"totalXp": 130, "level": 2, "xp": 30, "needed": 150}
+
+
+def test_right_admin_password_makes_you_admin(client):
+    user = client.post("/admin/login", json={"password": ADMIN_PASSWORD}).json()
+    assert user["role"] == "admin"
+    assert client.get("/me").json()["role"] == "admin"
+
+
+def test_wrong_admin_password_is_refused(client):
+    assert client.post("/admin/login", json={"password": "wrong"}).status_code == 403
+    assert client.get("/me").json()["role"] == "user"
+
+
+def test_config_hides_admin_password(client):
+    assert "adminPasswordHash" not in client.get("/config").json()
 
 
 def test_move_desk_adds_distance(client):

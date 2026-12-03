@@ -1,3 +1,4 @@
+import hashlib
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -15,6 +16,10 @@ def to_json(value):
     if isinstance(value, dict):
         return {("id" if k == "_id" else k): to_json(v) for k, v in value.items()}
     return value
+
+
+def hash_password(password: str) -> str:
+    return hashlib.sha256(password.encode()).hexdigest()
 
 
 def now() -> datetime:

@@ -7,12 +7,15 @@ import mongomock
 import pytest
 from fastapi.testclient import TestClient
 
+from app.common import hash_password
 from app.db import get_db
 from app.Users.auth import get_clerk_id, new_user
 from app.main import app
 
 CLERK_ID = "user_test123"
+ADMIN_PASSWORD = "test-password"
 GAME_CONFIG = {
+    "adminPasswordHash": hash_password(ADMIN_PASSWORD),
     "levelXp": [100, 150, 200],
     "desk": {"metersPerStep": 0.1},
     "settings": {
