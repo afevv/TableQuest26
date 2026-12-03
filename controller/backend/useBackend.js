@@ -24,5 +24,22 @@ export function useBackend() {
       .then(setUser);
   }, [isSignedIn, clerkUser, api]);
 
-  return { api, config, setConfig, user, setUser, paths, isLoading: !config || !user || !paths };
+  const adminMode = user?.role === "admin" && user?.adminMode === true;
+
+  function setAdminMode(newAdminMode) {
+    setUser((current) => ({ ...current, adminMode: newAdminMode }));
+    api.put("/me/admin-mode", { adminMode: newAdminMode });
+  }
+
+  return {
+    api,
+    config,
+    setConfig,
+    user,
+    setUser,
+    paths,
+    adminMode,
+    setAdminMode,
+    isLoading: !config || !user || !paths,
+  };
 }

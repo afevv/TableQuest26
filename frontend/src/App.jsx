@@ -7,7 +7,6 @@ import DepartmentRace from './pages/DepartmentRace'
 import SpaceJourney from './pages/SpaceJourney'
 import Settings from './pages/Settings'
 import AboutUs from './pages/AboutUs'
-import Admin from './pages/Admin'
 import AlarmToast from './components/AlarmToast'
 import { useBackend } from '../../controller/backend/useBackend'
 import { updatePico } from '../../controller/pico/picoBridge'
@@ -55,8 +54,7 @@ function App() {
           <Route path="/progress" element={<Navigate to="/space-journey" replace />} />
           <Route path="/settings" element={<Settings backend={backend} />} />
           <Route path="/reminders" element={<Navigate to="/settings" replace />} />
-          <Route path="/about-us" element={<AboutUs />} />
-          <Route path="/admin" element={<Admin backend={backend} />} />
+          <Route path="/about-us" element={<AboutUs backend={backend} />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

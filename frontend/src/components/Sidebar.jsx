@@ -1,4 +1,7 @@
+import { useState } from "react";
 import { Link, NavLink } from "react-router";
+import AdminPasswordPopup from "./AdminPasswordPopup";
+import ToggleSwitch from "./ToggleSwitch";
 
 import logo from "../assets/images/TQSmallv2.png";
 import progressIcon from "../assets/space/rocket.svg";
@@ -17,8 +20,48 @@ const mainNavItems = [
 const footerNavItems = [
   { to: "/settings", label: "Settings", icon: settingsIcon, activeClass: "border-[#9ca3af] bg-[#9ca3af]/20 text-[#9ca3af]" },
   { to: "/about-us", label: "About Us", icon: aboutUsIcon, activeClass: "border-[#8b5cf6] bg-[#8b5cf6]/20 text-[#8b5cf6]" },
-  { to: "/admin", label: "Administrator", icon: adminIcon, activeClass: "border-[#f59e0b] bg-[#f59e0b]/20 text-[#f59e0b]" },
 ];
+
+function NavIcon({ icon }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="size-6 shrink-0 bg-current mask-contain mask-center mask-no-repeat"
+      style={{ maskImage: `url("${icon}")` }}
+    />
+  );
+}
+
+function AdminItem({ backend }) {
+  const [showPopup, setShowPopup] = useState(false);
+  const isAdmin = backend.user.role === "admin";
+
+  function changeAdminMode(newAdminMode) {
+    if (isAdmin) backend.setAdminMode(newAdminMode);
+    else setShowPopup(true);
+  }
+
+  return (
+    <>
+      <div
+        className={`flex h-13.5 items-center gap-4 rounded-xl border-l-4 border-transparent px-3 text-base font-semibold ${
+          backend.adminMode ? "text-[#f59e0b]" : "text-gray-200"
+        }`}
+      >
+        <NavIcon icon={adminIcon} />
+        <span className="flex-1">Administrator</span>
+        <ToggleSwitch
+          checked={backend.adminMode}
+          label="Admin mode"
+          onChange={changeAdminMode}
+          color="#f59e0b"
+          offColor="#404040"
+        />
+      </div>
+      {showPopup && <AdminPasswordPopup backend={backend} onClose={() => setShowPopup(false)} />}
+    </>
+  );
+}
 
 function NavItem({ to, label, icon, activeClass }) {
   return (
@@ -32,17 +75,13 @@ function NavItem({ to, label, icon, activeClass }) {
         }`
       }
     >
-      <span
-        aria-hidden="true"
-        className="size-6 shrink-0 bg-current mask-contain mask-center mask-no-repeat"
-        style={{ maskImage: `url("${icon}")` }}
-      />
+      <NavIcon icon={icon} />
       <span>{label}</span>
     </NavLink>
   );
 }
 
-function Sidebar({ homeMode = getSavedHomeTab() }) {
+function Sidebar({ backend, homeMode = getSavedHomeTab() }) {
   const homeTab = HOME_TABS[homeMode];
 
   return (
@@ -65,6 +104,7 @@ function Sidebar({ homeMode = getSavedHomeTab() }) {
 
       <nav aria-label="Account navigation" className="mt-auto flex flex-col gap-1 border-t border-gray-800 pt-3">
         {footerNavItems.map((item) => <NavItem key={item.to} {...item} />)}
+        <AdminItem backend={backend} />
       </nav>
     </aside>
   );

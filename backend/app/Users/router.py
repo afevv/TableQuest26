@@ -9,6 +9,7 @@ from app.quests.progression import add_xp, get_game_config
 from app.Users.auth import Admin, ClerkId, CurrentUser, new_user
 from app.Users.models import (
     AdminLogin,
+    AdminModeUpdate,
     DepartmentUpdate,
     LoginRequest,
     Milestone,
@@ -113,10 +114,20 @@ async def admin_login(request: AdminLogin, user: CurrentUser, db: Database):
         raise HTTPException(status_code=403, detail="Wrong admin password")
     await db.users.update_one(
         {"_id": user["_id"]},
-        {"$set": {"role": "admin"}},
+        {"$set": {"role": "admin", "adminMode": True}},
     )
     user["role"] = "admin"
+    user["adminMode"] = True
     return await user_response(db, user)
+
+
+@router.put("/me/admin-mode", response_model=AdminModeUpdate)
+async def set_admin_mode(change: AdminModeUpdate, admin: Admin, db: Database):
+    await db.users.update_one(
+        {"_id": admin["_id"]},
+        {"$set": {"adminMode": change.adminMode}},
+    )
+    return change
 
 
 @router.post("/admin/xp", response_model=PathProgress)

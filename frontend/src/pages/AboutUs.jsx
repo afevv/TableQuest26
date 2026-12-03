@@ -1,6 +1,6 @@
 import Sidebar from "../components/Sidebar"
 
-function AboutUs() {
+function AboutUs({ backend }) {
   const steps = [
     "Your desk alerts you",
     "You do a quick quest",
@@ -9,7 +9,7 @@ function AboutUs() {
 
   return (
     <div className="flex min-h-screen">
-      <Sidebar />
+      <Sidebar backend={backend} />
       <section className="min-h-screen min-w-0 flex-1 bg-[#171717] p-6 text-slate-100">
         <div className="max-w-3xl">
           <h1 className="text-[#8b5cf6]/75 font-bold text-sm md:text-base lg:text-lg xl:text-xl">ABOUT TABLEQUEST</h1>

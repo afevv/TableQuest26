@@ -2,7 +2,7 @@ import { useQuestAlarm } from "./useQuestAlarm";
 
 const TEST_XP = 25;
 
-export function useQuestProgress({ api, config, paths, user, setUser, isLoading }, kind) {
+export function useQuestProgress({ api, config, paths, user, setUser, isLoading, adminMode }, kind) {
   const path = paths?.[kind];
   const progress = user?.progress[kind];
   const data = { id: kind, kind, ...path };
@@ -20,7 +20,7 @@ export function useQuestProgress({ api, config, paths, user, setUser, isLoading 
 
   const isTrophy = nextNode?.kind === "trophy";
   const isUnlocked = isTrophy || alarm.hasRung;
-  const isAdmin = user?.role === "admin";
+  const isAdmin = adminMode;
 
   function setProgress(newProgress) {
     setUser((current) => ({ ...current, progress: { ...current.progress, [kind]: newProgress } }));

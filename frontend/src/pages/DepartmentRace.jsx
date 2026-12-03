@@ -24,7 +24,8 @@ function ChooseDepartmentCard() {
   )
 }
 
-function DepartmentRace({ backend: { api, user } }) {
+function DepartmentRace({ backend }) {
+  const { api, user } = backend
   const [view, setView] = useState("departments")
   const [race, setRace] = useState(null)
   const department = user.department
@@ -45,7 +46,7 @@ function DepartmentRace({ backend: { api, user } }) {
 
   return (
     <div className="flex min-h-screen">
-      <Sidebar />
+      <Sidebar backend={backend} />
       <section className="relative min-h-screen min-w-0 flex-1 p-6 bg-[#171717]">
         <div inert={!department} className={department ? "" : "pointer-events-none select-none blur-sm"}>
           <DepartmentRace_Header goal={race.goalMeters} />

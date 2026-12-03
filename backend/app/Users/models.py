@@ -47,6 +47,7 @@ class User(BaseModel):
     name: str
     avatarUrl: str | None
     role: Literal["user", "admin"]
+    adminMode: bool = False
     department: str | None
     settings: UserSettings
     progress: Progress
@@ -62,6 +63,10 @@ class LoginRequest(BaseModel):
 
 class AdminLogin(BaseModel):
     password: str
+
+
+class AdminModeUpdate(BaseModel):
+    adminMode: bool
 
 
 class DepartmentUpdate(BaseModel):

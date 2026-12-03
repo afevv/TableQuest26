@@ -11,11 +11,11 @@ function SpaceJourney({ backend }) {
 
   return (
     <div className="flex min-h-screen">
-      <Sidebar />
+      <Sidebar backend={backend} />
       <section className="min-h-screen min-w-0 flex-1 bg-[#171717] p-6 text-white">
         <SpaceJourney_header />
         <MilestoneBar milestones={milestones} traveled={traveled} />
-        {backend.user.role === "admin" && <MilestoneAdmin backend={backend} />}
+        {backend.adminMode && <MilestoneAdmin backend={backend} />}
         <SpaceJourney_footer milestones={milestones} traveled={traveled} teamName={department} />
       </section>
     </div>

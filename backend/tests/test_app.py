@@ -33,12 +33,23 @@ def test_level_up_keeps_leftover_xp():
 def test_right_admin_password_makes_you_admin(client):
     user = client.post("/admin/login", json={"password": ADMIN_PASSWORD}).json()
     assert user["role"] == "admin"
+    assert user["adminMode"] is True
     assert client.get("/me").json()["role"] == "admin"
 
 
 def test_wrong_admin_password_is_refused(client):
     assert client.post("/admin/login", json={"password": "wrong"}).status_code == 403
     assert client.get("/me").json()["role"] == "user"
+
+
+def test_admin_can_turn_admin_mode_off(client):
+    client.post("/admin/login", json={"password": ADMIN_PASSWORD})
+    client.put("/me/admin-mode", json={"adminMode": False})
+    assert client.get("/me").json()["adminMode"] is False
+
+
+def test_only_admins_can_change_admin_mode(client):
+    assert client.put("/me/admin-mode", json={"adminMode": True}).status_code == 403
 
 
 def test_config_hides_admin_password(client):

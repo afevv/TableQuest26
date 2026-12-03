@@ -20,6 +20,7 @@ def new_user(clerk_id: str, name: str | None, avatar_url: str | None, config: di
         "name": name or "TableQuest user",
         "avatarUrl": avatar_url,
         "role": "user",
+        "adminMode": False,
         "department": None,
         "settings": default_values(config["settings"]),
         "progress": {

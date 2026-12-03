@@ -35,7 +35,7 @@ function Home({ exercise, social, backend }) {
 
   return (
     <div className="flex min-h-screen">
-      <Sidebar homeMode={mode} />
+      <Sidebar backend={backend} homeMode={mode} />
       <main className="min-h-screen min-w-0 flex-1 bg-[#171717] text-white">
         <header className="flex flex-wrap items-center justify-between gap-4 p-6">
           <div>

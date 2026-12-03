@@ -28,7 +28,7 @@ function Settings({ backend }) {
 
   return (
     <div className="flex min-h-screen">
-      <Sidebar />
+      <Sidebar backend={backend} />
       <section className="min-h-screen min-w-0 flex-1 bg-[#171717] px-8 py-4 text-white">
         <div className="mx-auto max-w-[1000px] space-y-5">
           <h1 className="mt-5 text-white/75 font-bold text-sm md:text-base lg:text-lg xl:text-xl">SETTINGS</h1>
