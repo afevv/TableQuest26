@@ -12,14 +12,18 @@ import { connectPico } from "../../../controller/pico/picoBridge";
 function Settings({ backend }) {
   const { api, config, user, setUser } = backend;
   const [draft, setDraft] = useState(user.settings);
+  // True right after saving, so the button turns grey. Any change makes it blue again.
+  const [saved, setSaved] = useState(false);
 
   function changeSettings(changes) {
     setDraft({ ...draft, ...changes });
+    setSaved(false);
   }
 
   async function saveSettings() {
     const settings = await api.put("/me/settings", draft);
     setUser((current) => ({ ...current, settings }));
+    setSaved(true);
   }
 
   return (
@@ -43,9 +47,14 @@ function Settings({ backend }) {
           <button
             type="button"
             onClick={saveSettings}
-            className="h-11 w-full rounded-xl bg-[#2d6fd6] text-sm font-bold text-white shadow-[0_3px_0_#1e4fa3] hover:bg-[#235fb8]"
+            disabled={saved}
+            className={
+              saved
+                ? "h-11 w-full cursor-not-allowed rounded-xl bg-[#525252] text-sm font-bold text-white/70"
+                : "h-11 w-full rounded-xl bg-[#2d6fd6] text-sm font-bold text-white shadow-[0_3px_0_#1e4fa3] hover:bg-[#235fb8]"
+            }
           >
-            Save settings
+            {saved ? "Settings saved" : "Save settings"}
           </button>
           <ReminderSettings backend={backend} />
           <DepartmentSettings backend={backend} />
