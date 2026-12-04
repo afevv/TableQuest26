@@ -4,6 +4,8 @@ The backend is the bridge between the frontend and the database: the frontend ne
 
 Built with FastAPI (Python), MongoDB Atlas and Clerk for login.
 
+> Admin mode, the quest editor and their endpoints are explained in `READMEAdmin.md`.
+
 ---
 
 ## Before you start
@@ -100,7 +102,7 @@ The tests use a fake database in memory: they never touch Atlas and do not need 
 - **tests/**: automatic checks that the backend works, with a fake database.
     - `__init__.py`:  empty on purpose. It lets pytest find the app folder.
     - `conftest.py`: prepares the fake world.
-    - `test_app.py`: the 5 tests; a new user gets default values, a quest gives XP, quess must be done in order, the level math and desk movement.
+    - `test_app.py`: the 9 tests; a new user gets default values, a quest gives XP, quess must be done in order, the level math and desk movement, plus 4 admin tests (see `READMEAdmin.md`).
 - `.env.example`: a sample .env with fake values. Copy to .env
 - `.gitignore`: what git never uploads.
 - `requirements-dev.txt`: requirements.txt plus the testing tools.

@@ -17,7 +17,6 @@ ADMIN_PASSWORD = "test-password"
 GAME_CONFIG = {
     "adminPasswordHash": hash_password(ADMIN_PASSWORD),
     "levelXp": [100, 150, 200],
-    "paths": {"exercise": {"title": "Test path", "levels": ["One", "Two", "Three", "Four"]}},
     "desk": {"metersPerStep": 0.1},
     "settings": {
         "alertMode": {"default": "both"},
@@ -76,7 +75,7 @@ class FakeDatabase:
 
 def make_quest(quest_id, order, kind="exercise"):
     return {"_id": quest_id, "path": "exercise", "kind": kind, "label": quest_id,
-            "duration": "2 min", "xpReward": 25, "order": order, "active": True,
+            "xpReward": 25, "order": order, "active": True,
             "unit": {"id": "reach", "title": "Reach", "order": 1}}
 
 
