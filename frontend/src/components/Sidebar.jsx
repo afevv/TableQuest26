@@ -9,6 +9,7 @@ import raceIcon from "../assets/icons/nav-race.svg";
 import settingsIcon from "../assets/icons/nav-settings.svg";
 import aboutUsIcon from "../assets/icons/nav-about.svg";
 import adminIcon from "../assets/icons/wrench-icon.svg";
+import reportIcon from "../assets/icons/report-icon.png";
 import { HOME_TABS } from "../data/homeTabs";
 import { getSavedHomeTab } from "../../../controller/storage/savedHomeTab";
 
@@ -100,6 +101,14 @@ function Sidebar({ backend, homeMode = getSavedHomeTab() }) {
           activeClass={`${homeTab.theme} border-(--accent) bg-(--accent)/20 text-(--accent)`}
         />
         {mainNavItems.map((item) => <NavItem key={item.to} {...item} />)}
+        {backend.adminMode && (
+          <NavItem
+            to="/report"
+            label="Report"
+            icon={reportIcon}
+            activeClass="border-[#f59e0b] bg-[#f59e0b]/20 text-[#f59e0b]"
+          />
+        )}
       </nav>
 
       <nav aria-label="Account navigation" className="mt-auto flex flex-col gap-1 border-t border-gray-800 pt-3">
