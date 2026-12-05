@@ -14,6 +14,7 @@ class NodeBase(BaseModel):
     muscleWiki: str | None = None
     duration: str = ""
     xpReward: int = 0
+    deskPositionDropMm: int | None = Field(default=None, gt=0)
 
 
 class Node(NodeBase):
@@ -44,6 +45,7 @@ class PathProgress(BaseModel):
 
 class CompleteRequest(BaseModel):
     colleagueId: str | None = None
+    deskStartPositionMm: int | None = Field(default=None, ge=0)
 
 
 class QuestFields(BaseModel):
@@ -54,6 +56,7 @@ class QuestFields(BaseModel):
     muscleWiki: str | None = None
     duration: str = Field(min_length=1)
     xpReward: int = Field(ge=0)
+    deskPositionDropMm: int | None = Field(default=None, gt=0)
 
 
 class NewQuest(QuestFields):
