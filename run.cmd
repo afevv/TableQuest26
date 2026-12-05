@@ -13,6 +13,7 @@ if not exist frontend\.env (
     exit /b 1
 )
 
+start "TableQuest Desk Simulator" /d api-simulator cmd /k python simulator\main.py --port 8001
 start "TableQuest Backend" /d backend cmd /k .venv\Scripts\python -m uvicorn app.main:app --reload --port 8000
 start "TableQuest Frontend" /d frontend cmd /k npm.cmd run dev
 
