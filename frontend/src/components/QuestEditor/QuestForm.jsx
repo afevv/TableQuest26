@@ -19,6 +19,7 @@ function QuestForm({ quest, path, onSave, onCancel }) {
   const [alternative, setAlternative] = useState(quest?.alternative ?? "");
   const [guideSteps, setGuideSteps] = useState((quest?.guideSteps ?? []).join("\n"));
   const [muscleWiki, setMuscleWiki] = useState(quest?.muscleWiki ?? "");
+  const [deskPositionDropMm, setDeskPositionDropMm] = useState(quest?.deskPositionDropMm ?? "");
 
   function submit(event) {
     event.preventDefault();
@@ -30,6 +31,7 @@ function QuestForm({ quest, path, onSave, onCancel }) {
       alternative: alternative || null,
       guideSteps: guideSteps.split("\n").filter((step) => step.trim() !== ""),
       muscleWiki: muscleWiki || null,
+      deskPositionDropMm: deskPositionDropMm === "" ? null : Number(deskPositionDropMm),
     });
   }
 
@@ -59,6 +61,18 @@ function QuestForm({ quest, path, onSave, onCancel }) {
       {path === "exercise" && (
         <Field label="MuscleWiki link">
           <input type="url" value={muscleWiki} onChange={(e) => setMuscleWiki(e.target.value)} className={INPUT} />
+        </Field>
+      )}
+      {path === "exercise" && (
+        <Field label="Desk lowering required (mm)">
+          <input
+            type="number"
+            min="1"
+            value={deskPositionDropMm}
+            onChange={(e) => setDeskPositionDropMm(e.target.value)}
+            placeholder="Optional"
+            className={INPUT}
+          />
         </Field>
       )}
       <div className="flex justify-end gap-3">
