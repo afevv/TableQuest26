@@ -41,7 +41,15 @@ async def get_my_desk(user: CurrentUser):
     if desk_id is None:
         raise HTTPException(400, "No desk is assigned to this user")
     try:
-        return {"deskId": desk_id, "desk": await get_desk_service().get_desk(desk_id)}
+        settings = get_settings()
+        return {
+            "deskId": desk_id,
+            "desk": await get_desk_service().get_desk(desk_id),
+            "limits": {
+                "minPositionMm": settings.desk_min_position_mm,
+                "maxPositionMm": settings.desk_max_position_mm,
+            },
+        }
     except DeskServiceError as error:
         desk_error(error)
 
