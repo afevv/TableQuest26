@@ -4,6 +4,8 @@ from bson import ObjectId
 from fastapi import APIRouter, HTTPException
 
 from app.common import find_user, now, to_json
+from app.desk.service import DeskServiceError, get_desk_service
+from app.config import get_settings
 from app.db import Database
 from app.quests.models import (
     ActiveUpdate,
@@ -22,6 +24,22 @@ from app.quests.progression import active_quests, add_xp, completed_ids, get_gam
 from app.Users.auth import Admin, CurrentUser
 
 router = APIRouter(tags=["quests"])
+
+
+async def verify_desk_quest(quest: dict, user: dict, details: CompleteRequest) -> None:
+    required_drop = quest.get("deskPositionDropMm")
+    if required_drop is None:
+        return
+
+    desk_id = user.get("deskId") or get_settings().desk_id
+    if desk_id is None or details.deskStartPositionMm is None:
+        raise HTTPException(status_code=400, detail="Desk position verification requires a desk and start position")
+    try:
+        current_position = await get_desk_service().get_position(desk_id)
+    except DeskServiceError as error:
+        raise HTTPException(error.status_code, error.detail) from error
+    if current_position > details.deskStartPositionMm - required_drop:
+        raise HTTPException(status_code=409, detail="Desk was not lowered enough")
 
 
 def group_by_unit(quests: list[dict]) -> list[dict]:
@@ -162,6 +180,8 @@ async def complete_quest(quest_id: str, details: CompleteRequest, user: CurrentU
 
     if next_quest is None or next_quest["_id"] != quest_id:
         raise HTTPException(status_code=409, detail="Quest is locked or already completed")
+
+    await verify_desk_quest(quest, user, details)
 
     timestamp = now()
     await db.questLogs.insert_one({
