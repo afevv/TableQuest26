@@ -1,4 +1,4 @@
-import { formatDistance } from "../../../../controller/space/milestones"
+import { formatDistance } from "../../../../controller/spaceJourney/milestones"
 
 function DepartmentRace_Footer({ teamName, myMeters, ahead }) {
   return (

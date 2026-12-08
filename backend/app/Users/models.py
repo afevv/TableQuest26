@@ -82,3 +82,4 @@ class Milestone(BaseModel):
     id: str
     name: str
     distance: float
+    fact: str = ""

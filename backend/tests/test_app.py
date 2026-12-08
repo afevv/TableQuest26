@@ -63,3 +63,10 @@ def test_new_quest_goes_before_the_trophy(client):
 
 def test_only_admins_can_edit_quests(client):
     assert client.post("/admin/quests", json=NEW_QUEST).status_code == 403
+
+
+def test_milestone_keeps_its_fact(client):
+    client.post("/admin/login", json={"password": ADMIN_PASSWORD})
+    stop = {"id": "moon", "name": "Moon mission", "distance": 100, "fact": "The Moon drifts away."}
+    assert client.post("/admin/milestones", json=stop).json() == [stop]
+    assert client.get("/config").json()["milestones"] == [stop]

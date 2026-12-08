@@ -1,3 +1,4 @@
 {
     "css.lint.unknownAtRules": "ignore",
+    "cmake.sourceDirectory": "C:/Users/chamo/SDU/TableQuest26/Pico",
 }

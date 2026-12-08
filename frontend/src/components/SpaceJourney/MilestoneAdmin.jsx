@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { formatDistance } from "../../../../controller/space/milestones"
+import { formatDistance } from "../../../../controller/spaceJourney/milestones"
 import { MILESTONE_ICONS } from "../../data/milestones"
 
 function MilestoneAdmin({ backend: { api, config, setConfig } }) {
@@ -8,6 +8,7 @@ function MilestoneAdmin({ backend: { api, config, setConfig } }) {
   const [icon, setIcon] = useState("")
   const [name, setName] = useState("")
   const [distance, setDistance] = useState("")
+  const [fact, setFact] = useState("")
   const selected = icon || unused[0]
 
   function setMilestones(newMilestones) {
@@ -16,10 +17,11 @@ function MilestoneAdmin({ backend: { api, config, setConfig } }) {
 
   async function addMilestone(event) {
     event.preventDefault()
-    setMilestones(await api.post("/admin/milestones", { id: selected, name, distance: Number(distance) }))
+    setMilestones(await api.post("/admin/milestones", { id: selected, name, distance: Number(distance), fact }))
     setIcon("")
     setName("")
     setDistance("")
+    setFact("")
   }
 
   async function deleteMilestone(id) {
@@ -76,6 +78,13 @@ function MilestoneAdmin({ backend: { api, config, setConfig } }) {
               placeholder="Distance (m)"
               value={distance}
               onChange={(e) => setDistance(e.target.value)}
+              required
+            />
+            <input
+              className="input input-sm min-w-64 flex-1 bg-[#171717]"
+              placeholder="Science fact (the reward)"
+              value={fact}
+              onChange={(e) => setFact(e.target.value)}
               required
             />
             <button type="submit" className="btn btn-sm btn-primary">Add stop</button>

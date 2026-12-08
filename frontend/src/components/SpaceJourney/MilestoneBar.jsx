@@ -1,5 +1,5 @@
 import rocket from "../../assets/space/rocket.svg"
-import { formatDistance, getMilestoneProgress } from "../../../../controller/space/milestones"
+import { formatDistance, getMilestoneProgress } from "../../../../controller/spaceJourney/milestones"
 import { MILESTONE_ICONS } from "../../data/milestones"
 
 function Planet({ id, name }) {
