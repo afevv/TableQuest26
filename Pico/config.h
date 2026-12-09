@@ -19,9 +19,12 @@ constexpr uint32_t WATER_DEFAULT_MINUTES = 45;
 constexpr uint32_t WATER_SHOW_MS = 60 * 1000;
 constexpr uint32_t WATER_BLINK_MS = 500;
 constexpr uint32_t REMINDER_SHOW_MS = 60 * 1000;
+constexpr uint32_t WELCOME_SHOW_MS = 3 * 1000;
+constexpr uint32_t WELCOME_SOUND_MS = 1 * 1000;
 
 constexpr uint32_t EXERCISE_TONE_HZ = 660;
 constexpr uint32_t SOCIAL_TONE_HZ = 440;
+constexpr uint32_t WELCOME_TONE_HZ = 880;
 
 struct Color {
     uint8_t red, green, blue;

@@ -11,6 +11,7 @@
 #include "wateralert.h"
 #include "reminderalert.h"
 #include "usblink.h"
+#include "welcomealert.h"
 
 static AlertSettings settings;
 static Oled oled;
@@ -21,6 +22,7 @@ static QuestAlert quest(buzzer, led, settings);
 static WaterAlert water(settings);
 static ReminderAlert reminder;
 static UsbLink usb;
+static WelcomeAlert welcome(buzzer, settings);
 
 static void handleMessage(const char* json) {
     if (strstr(json, "\"type\":\"settings\"")) {
@@ -30,6 +32,8 @@ static void handleMessage(const char* json) {
     } else if (strstr(json, "\"type\":\"reminder\"")) {
         char text[REMINDER_MAX_CHARS + 1];
         if (jsonText(json, "text", text, sizeof(text))) reminder.start(text);
+    } else if (strstr(json, "\"type\":\"welcome\"")) {
+        welcome.start();
     }
 }
 
@@ -47,14 +51,17 @@ int main() {
             quest.stop();
             water.stop();
             reminder.stop();
+            welcome.stop();
         }
 
         quest.update();
         reminder.update();
         water.update();
+        welcome.update();
 
         oled.clear();
-        if (reminder.isShowing()) reminder.draw(oled);
+        if (welcome.isShowing()) welcome.draw(oled);
+        else if (reminder.isShowing()) reminder.draw(oled);
         else if (quest.isShowing()) quest.draw(oled);
         else if (water.isShowing()) water.draw(oled);
         oled.show();
