@@ -5,6 +5,8 @@ const REMINDER_MAX_CHARS = 80;
 
 const encoder = new TextEncoder();
 let writer = null;
+let connected = false;
+let welcomed = false;
 let settings = null;
 let reminders = [];
 const sentOn = {};
@@ -23,10 +25,31 @@ function send(message) {
   writer?.write(encoder.encode(JSON.stringify(message) + "\n"));
 }
 
+function setConnected(value) {
+  connected = value;
+  window.dispatchEvent(new CustomEvent("tablequest:pico-status", { detail: value }));
+}
+
+export function isPicoConnected() {
+  return connected;
+}
+
+function sendWelcome() {
+  if (!settings || !writer || welcomed) return;
+  welcomed = true;
+  send({ type: "welcome" });
+}
+
 async function open(port) {
-  await port.open({ baudRate: 115200 });
+  try {
+    await port.open({ baudRate: 115200 });
+  } catch {
+    return;
+  }
   writer = port.writable.getWriter();
+  setConnected(true);
   if (settings) send(settings);
+  sendWelcome();
 }
 
 function checkReminders() {
@@ -43,17 +66,22 @@ function checkReminders() {
 }
 
 export async function connectPico() {
-  open(await navigator.serial.requestPort());
+  const port = await navigator.serial.requestPort().catch(() => null);
+  if (port) open(port);
 }
 
 export function updatePico(userSettings, userReminders) {
   settings = toPicoSettings(userSettings);
   reminders = userReminders;
   send(settings);
+  sendWelcome();
 }
 
 navigator.serial?.getPorts().then(([port]) => port && open(port));
 navigator.serial?.addEventListener("connect", ({ target }) => open(target));
-navigator.serial?.addEventListener("disconnect", () => (writer = null));
+navigator.serial?.addEventListener("disconnect", () => {
+  writer = null;
+  setConnected(false);
+});
 window.addEventListener("tablequest:quest-alarm", ({ detail }) => send({ type: "quest", kind: detail.kind }));
 window.setInterval(checkReminders, REMINDER_CHECK_MS);
