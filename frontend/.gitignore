@@ -23,5 +23,5 @@ dist-ssr
 *.sln
 *.sw?
 
-# Local MQTT settings (copy of .env.example)
+# Local settings (copy of .env.example)
 .env
