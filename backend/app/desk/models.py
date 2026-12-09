@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class Desk(BaseModel):
@@ -11,6 +11,14 @@ class Desk(BaseModel):
 
 class MoveRequest(BaseModel):
     direction: Literal["up", "down"]
+
+
+class DeskAssignment(BaseModel):
+    deskId: str
+
+
+class DeskPositionRequest(BaseModel):
+    positionMm: int = Field(ge=0)
 
 
 class DepartmentScore(BaseModel):

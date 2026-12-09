@@ -28,6 +28,7 @@ def new_user(clerk_id: str, name: str | None, avatar_url: str | None, config: di
             "social": {"totalXp": 0},
         },
         "desk": {"level": 0, "lastMovement": None, "traveled": 0},
+        "deskId": settings.desk_id,
         "reminders": [],
         "createdAt": now(),
     }

@@ -1,12 +1,79 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 
 from app.common import now
+from app.config import get_settings
 from app.db import Database
-from app.desk.models import Desk, MoveRequest, Race
+from app.desk.models import Desk, DeskAssignment, DeskPositionRequest, MoveRequest, Race
+from app.desk.service import DeskServiceError, get_desk_service
 from app.quests.progression import get_game_config
 from app.Users.auth import CurrentUser
 
 router = APIRouter(tags=["desk"])
+
+
+def desk_error(error: DeskServiceError):
+    raise HTTPException(error.status_code, error.detail) from error
+
+
+def assigned_desk_id(user: dict) -> str | None:
+    return user.get("deskId") or get_settings().desk_id
+
+
+@router.get("/desks")
+async def list_desks(user: CurrentUser):
+    try:
+        return await get_desk_service().list_desks()
+    except DeskServiceError as error:
+        desk_error(error)
+
+
+@router.get("/desks/{desk_id}")
+async def get_desk(desk_id: str, user: CurrentUser):
+    try:
+        return await get_desk_service().get_desk(desk_id)
+    except DeskServiceError as error:
+        desk_error(error)
+
+
+@router.get("/me/desk")
+async def get_my_desk(user: CurrentUser):
+    desk_id = assigned_desk_id(user)
+    if desk_id is None:
+        raise HTTPException(400, "No desk is assigned to this user")
+    try:
+        settings = get_settings()
+        return {
+            "deskId": desk_id,
+            "desk": await get_desk_service().get_desk(desk_id),
+            "limits": {
+                "minPositionMm": settings.desk_min_position_mm,
+                "maxPositionMm": settings.desk_max_position_mm,
+            },
+        }
+    except DeskServiceError as error:
+        desk_error(error)
+
+
+@router.put("/me/desk-assignment")
+async def assign_my_desk(assignment: DeskAssignment, user: CurrentUser, db: Database):
+    try:
+        if assignment.deskId not in await get_desk_service().list_desks():
+            raise HTTPException(404, "Desk not found")
+    except DeskServiceError as error:
+        desk_error(error)
+    await db.users.update_one({"_id": user["_id"]}, {"$set": {"deskId": assignment.deskId}})
+    return {"deskId": assignment.deskId}
+
+
+@router.put("/me/desk/position")
+async def set_my_desk_position(request: DeskPositionRequest, user: CurrentUser):
+    desk_id = assigned_desk_id(user)
+    if desk_id is None:
+        raise HTTPException(400, "No desk is assigned to this user")
+    try:
+        return await get_desk_service().set_position(desk_id, request.positionMm)
+    except DeskServiceError as error:
+        desk_error(error)
 
 
 @router.post("/me/desk/move", response_model=Desk)

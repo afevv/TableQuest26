@@ -52,6 +52,7 @@ class User(BaseModel):
     settings: UserSettings
     progress: Progress
     desk: Desk
+    deskId: str | None = None
     reminders: list[Reminder]
     createdAt: datetime
 
