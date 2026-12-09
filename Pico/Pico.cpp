@@ -57,7 +57,7 @@ int main() {
         quest.update();
         reminder.update();
         water.update();
-        welcome.update(); // after quest.update(), which turns the buzzer off every loop
+        welcome.update();
 
         oled.clear();
         if (welcome.isShowing()) welcome.draw(oled);

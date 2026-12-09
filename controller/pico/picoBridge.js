@@ -34,8 +34,6 @@ export function isPicoConnected() {
   return connected;
 }
 
-// Once both are true: user logged in (settings loaded) and Pico connected.
-// shortcut: once per page load, so signing out and in again without a reload shows no welcome.
 function sendWelcome() {
   if (!settings || !writer || welcomed) return;
   welcomed = true;
@@ -46,7 +44,7 @@ async function open(port) {
   try {
     await port.open({ baudRate: 115200 });
   } catch {
-    return; // Port already open (here or in another tab)
+    return;
   }
   writer = port.writable.getWriter();
   setConnected(true);
@@ -68,7 +66,7 @@ function checkReminders() {
 }
 
 export async function connectPico() {
-  const port = await navigator.serial.requestPort().catch(() => null); // null = user closed the picker
+  const port = await navigator.serial.requestPort().catch(() => null);
   if (port) open(port);
 }
 
