@@ -24,7 +24,6 @@ class Node(NodeBase):
 class PathUnit(BaseModel):
     id: str
     title: str
-    emoji: str | None = None
     nodes: list[Node]
 
 
@@ -71,7 +70,6 @@ class AdminNode(Node):
 class AdminUnit(BaseModel):
     id: str
     title: str
-    emoji: str | None = None
     nodes: list[AdminNode]
 
 
