@@ -6,7 +6,7 @@ import Home from './pages/Home'
 import DepartmentRace from './pages/DepartmentRace'
 import SpaceJourney from './pages/SpaceJourney'
 import Settings from './pages/Settings'
-import AboutUs from './pages/AboutUs'
+import Help from './pages/Help'
 import Report from './pages/Report'
 import AlarmToast from './components/AlarmToast'
 import { useBackend } from '../../controller/backend/useBackend'
@@ -55,7 +55,9 @@ function App() {
           <Route path="/progress" element={<Navigate to="/space-journey" replace />} />
           <Route path="/settings" element={<Settings backend={backend} />} />
           <Route path="/reminders" element={<Navigate to="/settings" replace />} />
-          <Route path="/about-us" element={<AboutUs backend={backend} />} />
+          <Route path="/help" element={<Help backend={backend} />} />
+          <Route path="/info" element={<Navigate to="/help" replace />} />
+          <Route path="/about-us" element={<Navigate to="/help" replace />} />
           <Route path="/report" element={<Report backend={backend} />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
