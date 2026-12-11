@@ -11,7 +11,7 @@ import Social from "./Social";
 function TabLabel({ tab: { label, icon, theme }, isActive }) {
   return (
     <span
-      className={`${theme} flex items-center gap-2 text-sm font-bold ${isActive ? "text-white" : "text-slate-400"}`}
+      className={`${theme} flex items-center gap-2 text-base font-bold ${isActive ? "text-white" : "text-slate-400"}`}
     >
       <span
         aria-hidden="true"
@@ -39,12 +39,27 @@ function Home({ exercise, social, backend }) {
     <div className="flex min-h-screen">
       <Sidebar backend={backend} homeMode={mode} />
       <main className="min-h-screen min-w-0 flex-1 bg-[#171717] text-white">
-        <header className="flex flex-wrap items-center justify-between gap-4 p-6">
+        <header className="grid grid-cols-[1fr_auto_1fr] items-center gap-4 p-6">
           <div>
             <h1 className="text-white/75 font-bold text-sm md:text-base lg:text-lg xl:text-xl">HOME</h1>
             <p className="mt-1 text-base md:text-lg text-white">Choose a quest path</p>
           </div>
-          <div className="flex items-center gap-6">
+          <div
+            role="group"
+            aria-label="Choose a quest path"
+            className={`${HOME_TABS[mode].theme} flex items-center gap-4 rounded-full border border-white/20 bg-white/10 px-5 py-2.5 shadow-lg`}
+          >
+            <TabLabel tab={HOME_TABS.exercise} isActive={!isSocial} />
+            <ToggleSwitch
+              checked={isSocial}
+              label="Social quests"
+              onChange={toggleMode}
+              color="var(--accent)"
+              offColor="var(--accent)"
+            />
+            <TabLabel tab={HOME_TABS.social} isActive={isSocial} />
+          </div>
+          <div className="flex justify-end">
             {backend.adminMode && (
               <button
                 type="button"
@@ -54,25 +69,10 @@ function Home({ exercise, social, backend }) {
                 ✎ Edit quests
               </button>
             )}
-            <div
-              role="group"
-              aria-label="Choose a quest path"
-              className={`${HOME_TABS[mode].theme} flex items-center gap-3`}
-            >
-              <TabLabel tab={HOME_TABS.exercise} isActive={!isSocial} />
-              <ToggleSwitch
-                checked={isSocial}
-                label="Social quests"
-                onChange={toggleMode}
-                color="var(--accent)"
-                offColor="var(--accent)"
-              />
-              <TabLabel tab={HOME_TABS.social} isActive={isSocial} />
-            </div>
           </div>
         </header>
 
-        {isSocial ? <Social quests={social} backend={backend} /> : <Exercise quests={exercise} />}
+        {isSocial ? <Social quests={social} backend={backend} /> : <Exercise quests={exercise} backend={backend} />}
         {isEditorOpen && <QuestEditor backend={backend} path={mode} onClose={() => setIsEditorOpen(false)} />}
       </main>
     </div>

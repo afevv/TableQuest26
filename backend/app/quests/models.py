@@ -89,6 +89,8 @@ class LevelsUpdate(BaseModel):
 class Colleague(BaseModel):
     id: str
     name: str
+    exerciseQuestId: str | None = None
+    socialQuestId: str | None = None
 
 
 class People(BaseModel):

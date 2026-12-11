@@ -1,14 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
-import ColleagueSelect from "../components/QuestPath/ColleagueSelect";
 import QuestPath from "../components/QuestPath/QuestPath";
 
 const BUBBLE_COLORS = ["#3478e5", "#ed7510", "#17a561", "#7652d9"];
 const MAX_BUBBLES = 4;
-
-function getButtonText(node, isUnlocked) {
-  if (!isUnlocked) return "Waiting for the alarm";
-  return node.kind === "trophy" ? "Claim stage trophy" : `I did it · +${node.xpReward} XP`;
-}
 
 function getInitials(name) {
   return name
@@ -25,30 +19,64 @@ function getWeeklyText(difference) {
   return "same as last week";
 }
 
-function DailyQuest({ quests: { nextNode, isUnlocked, completeNext }, colleagues }) {
-  const [colleagueId, setColleagueId] = useState("");
+// Suggests someone you haven't talked to this week, people on your quest first.
+function QuestBuddy({ quests: { nextNode, isUnlocked, completeNext }, colleagues, people }) {
+  const [pick, setPick] = useState(0);
+  if (colleagues.length === 0) return null;
+
+  const talkedTo = people?.people.map((person) => person.id) ?? [];
+  const notMet = colleagues.filter((c) => !talkedTo.includes(c.id));
+  const onMyQuest = (c) => nextNode && c.socialQuestId === nextNode.id;
+  const buddies = [...notMet.filter(onMyQuest), ...notMet.filter((c) => !onMyQuest(c))];
+  const buddy = buddies[pick % buddies.length];
 
   return (
     <section className="rounded-2xl border border-[#f1c38f] bg-[#fff6ec] p-4 text-[#19253a] shadow-md">
       <p className="text-[10px] font-extrabold uppercase tracking-[0.12em] text-(--accent-dark)">
-        Today&apos;s social quest
+        Quest buddy
       </p>
-      <h2 className="mb-3 mt-2 text-sm font-extrabold">{nextNode?.label ?? "All done"}</h2>
-      {nextNode?.kind === "social" && (
-        <ColleagueSelect colleagues={colleagues} value={colleagueId} onChange={setColleagueId} />
-      )}
-      {nextNode && (
-        <button
-          type="button"
-          disabled={!isUnlocked}
-          onClick={async () => {
-            await completeNext(colleagueId);
-            setColleagueId("");
-          }}
-          className="quest-button mt-3"
-        >
-          {getButtonText(nextNode, isUnlocked)}
-        </button>
+      {buddy ? (
+        <>
+          <div className="mt-3 flex items-center gap-3">
+            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-(--accent) text-sm font-extrabold text-white">
+              {getInitials(buddy.name)}
+            </span>
+            <div>
+              <h2 className="text-sm font-extrabold">{buddy.name}</h2>
+              <p className="text-[11px] font-medium text-[#68758a]">
+                {onMyQuest(buddy)
+                  ? `Also on "${nextNode.label}". Do it together!`
+                  : "You haven't talked this week. Say hi!"}
+              </p>
+            </div>
+          </div>
+          {nextNode?.kind === "social" && (
+            <button
+              type="button"
+              disabled={!isUnlocked}
+              onClick={() => completeNext(buddy.id)}
+              className="quest-button mt-3"
+            >
+              {isUnlocked ? `We talked · +${nextNode.xpReward} XP` : "Waiting for the alarm"}
+            </button>
+          )}
+          <div className="mt-3 flex items-center justify-between text-[10px] font-medium text-[#68758a]">
+            <span>{notMet.length} colleagues you haven&apos;t met this week</span>
+            {buddies.length > 1 && (
+              <button
+                type="button"
+                onClick={() => setPick(pick + 1)}
+                className="cursor-pointer font-extrabold text-(--accent-dark) hover:underline"
+              >
+                Someone else
+              </button>
+            )}
+          </div>
+        </>
+      ) : (
+        <h2 className="mt-2 text-sm font-extrabold">
+          You talked to everyone this week. Nobody left out!
+        </h2>
       )}
     </section>
   );
@@ -106,7 +134,7 @@ function Social({ quests, backend: { api } }) {
 
   return (
     <QuestPath quests={socialQuests} colleagues={colleagues}>
-      <DailyQuest quests={socialQuests} colleagues={colleagues} />
+      <QuestBuddy quests={socialQuests} colleagues={colleagues} people={people} />
       {people && <PeopleThisWeek people={people} />}
     </QuestPath>
   );

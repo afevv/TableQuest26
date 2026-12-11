@@ -6,7 +6,7 @@ import nodeTrophy from "../../assets/icons/node-trophy.svg";
 const OFFSETS = [0, -35, -60, -35, 0];
 
 // status is "completed", "current" or "locked"
-function QuestNode({ node, index, status, onSelect }) {
+function QuestNode({ node, index, status, others = [], onSelect }) {
   const isLocked = status === "locked";
   const icons = {
     completed: nodeCheck,
@@ -41,6 +41,21 @@ function QuestNode({ node, index, status, onSelect }) {
           className={`size-6 ${isLocked ? "opacity-70" : "brightness-0 invert"}`}
         />
       </button>
+      {others.length > 0 && (
+        <span
+          title={others.map((o) => o.name).join(", ")}
+          className="absolute left-1/2 top-0 z-10 ml-4 flex"
+        >
+          <span className="grid size-6 place-items-center rounded-full border-2 border-white bg-[#3478e5] text-[9px] font-extrabold text-white">
+            {others[0].name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase()}
+          </span>
+          {others.length > 1 && (
+            <span className="-ml-1 grid size-6 place-items-center rounded-full border-2 border-white bg-[#9aa4b2] text-[9px] font-extrabold text-white">
+              +{others.length - 1}
+            </span>
+          )}
+        </span>
+      )}
       <span className="mt-2 max-w-36 text-[11px] font-medium leading-tight text-[#8492a8]">
         {node.label}
       </span>
