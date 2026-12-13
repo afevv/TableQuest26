@@ -92,15 +92,23 @@ async def add_reminder(new_reminder: ReminderIn, user: CurrentUser, db: Database
     return to_json(reminder)
 
 
+def reminder_object_id(reminder_id: str) -> ObjectId:
+    if not ObjectId.is_valid(reminder_id):
+        raise HTTPException(status_code=404, detail="Reminder not found")
+    return ObjectId(reminder_id)
+
+
 @router.put("/me/reminders/{reminder_id}", response_model=Reminder)
 async def update_reminder(reminder_id: str, changes: ReminderIn, user: CurrentUser,
                           db: Database):
     reminder = changes.model_dump()
-    reminder["_id"] = ObjectId(reminder_id)
-    await db.users.update_one(
+    reminder["_id"] = reminder_object_id(reminder_id)
+    result = await db.users.update_one(
         {"_id": user["_id"], "reminders._id": reminder["_id"]},
         {"$set": {"reminders.$": reminder}},
     )
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Reminder not found")
     return to_json(reminder)
 
 
@@ -108,7 +116,7 @@ async def update_reminder(reminder_id: str, changes: ReminderIn, user: CurrentUs
 async def delete_reminder(reminder_id: str, user: CurrentUser, db: Database):
     await db.users.update_one(
         {"_id": user["_id"]},
-        {"$pull": {"reminders": {"_id": ObjectId(reminder_id)}}},
+        {"$pull": {"reminders": {"_id": reminder_object_id(reminder_id)}}},
     )
 
 
