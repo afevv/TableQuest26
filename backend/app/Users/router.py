@@ -5,7 +5,7 @@ from pymongo import ReturnDocument
 from app.common import hash_password, to_json, user_response
 from app.db import Database
 from app.quests.models import Colleague, PathProgress
-from app.quests.progression import add_xp, get_game_config
+from app.quests.progression import active_quests, add_xp, completed_ids, get_game_config
 from app.Users.auth import Admin, ClerkId, CurrentUser, new_user
 from app.Users.models import (
     AdminLogin,
@@ -51,9 +51,14 @@ async def get_me(user: CurrentUser, db: Database):
 @router.get("/users", response_model=list[Colleague])
 async def list_colleagues(user: CurrentUser, db: Database):
     other_users = await db.users.find({"_id": {"$ne": user["_id"]}}).to_list()
+    paths = {path: await active_quests(db, path) for path in ("exercise", "social")}
     colleagues = []
     for other in other_users:
-        colleagues.append({"id": other["authId"], "name": other["name"]})
+        colleague = {"id": other["authId"], "name": other["name"]}
+        for path, quests in paths.items():
+            done = await completed_ids(db, other["_id"], path)
+            colleague[f"{path}QuestId"] = next((q["_id"] for q in quests if q["_id"] not in done), None)
+        colleagues.append(colleague)
     return colleagues
 
 

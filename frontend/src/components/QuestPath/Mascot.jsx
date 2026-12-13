@@ -1,4 +1,4 @@
-function Mascot({ image, emoji, top }) {
+function Mascot({ image, top }) {
   return (
     <div
       aria-hidden="true"
@@ -6,9 +6,6 @@ function Mascot({ image, emoji, top }) {
       style={{ top }}
     >
       <img src={image} alt="" className="w-full" />
-      <span className="absolute -right-2 -top-3 grid size-9 place-items-center rounded-full bg-white text-xl shadow">
-        {emoji}
-      </span>
     </div>
   );
 }
