@@ -17,6 +17,22 @@ ADMIN_PASSWORD = "test-password"
 GAME_CONFIG = {
     "adminPasswordHash": hash_password(ADMIN_PASSWORD),
     "levelXp": [100, 150, 200],
+    "paths": {
+        "exercise": {
+            "title": "From trees to desk",
+            "levels": ["Branch Reacher", "Tree Climber", "First Stander", "Upright Walker",
+                       "Forager", "Skilled Gatherer", "Trail Roamer", "Endurance Walker",
+                       "Active Adapter", "TableQuest Legend"],
+        },
+        "social": {
+            "title": "From pair to tribe",
+            "levels": ["Quiet Observer", "Friendly Neighbor", "Bond Builder", "Trusted Friend",
+                       "Generous Sharer", "Trusted Helper", "Campfire Storyteller",
+                       "Circle Gatherer", "Tribe Builder", "TableQuest Legend"],
+        },
+    },
+    "departments": ["Finance", "HR", "Engineering", "Logistics"],
+    "race": {"goalMeters": 30},
     "desk": {"metersPerStep": 0.1},
     "settings": {
         "alertMode": {"default": "both"},

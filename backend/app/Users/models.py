@@ -1,23 +1,25 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.desk.models import Desk
 from app.quests.models import PathKind, PathProgress
 
+TIME = r"^([01]\d|2[0-3]):[0-5]\d$"
+
 
 class WaterSettings(BaseModel):
-    goalMl: int
-    perAlertMl: int
-    glassSizeMl: int
+    goalMl: int = Field(gt=0)
+    perAlertMl: int = Field(gt=0)
+    glassSizeMl: int = Field(gt=0)
 
 
 class UserSettings(BaseModel):
     alertMode: Literal["sound", "light", "both"]
     steadyLight: bool
     alertIntervalMin: int
-    workStart: str
+    workStart: str = Field(pattern=TIME)
     shiftHours: int
     water: WaterSettings
 
@@ -33,7 +35,7 @@ class Device(BaseModel):
 
 
 class ReminderIn(BaseModel):
-    time: str
+    time: str = Field(pattern=TIME)
     text: str
     enabled: bool = True
 
