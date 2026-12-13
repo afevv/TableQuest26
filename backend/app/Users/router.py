@@ -73,6 +73,9 @@ async def save_settings(settings: UserSettings, user: CurrentUser, db: Database)
 
 @router.put("/me/department", response_model=User)
 async def set_department(change: DepartmentUpdate, user: CurrentUser, db: Database):
+    config = await get_game_config(db)
+    if change.department is not None and change.department not in config["departments"]:
+        raise HTTPException(status_code=400, detail="Unknown department")
     await db.users.update_one(
         {"_id": user["_id"]},
         {"$set": {"department": change.department}},
