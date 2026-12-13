@@ -32,6 +32,14 @@ npm.cmd install
 npm.cmd run dev
 ```
 
+### Run it with Docker
+
+Docker is another way to start the project. Instead of installing Python and Node on your computer, Docker starts everything inside small containers, so the only thing you need is Docker Desktop. You still need the two `.env` files described above, because they hold the passwords for the database and the login.
+
+To start it, open Docker Desktop, go to the project folder in a terminal and run `docker compose up --build`. This starts three things at the same time: the desk simulator, the backend and the web page. When it is ready, open http://localhost:5173 in the browser and use the website as normal.
+
+To stop it, press Ctrl+C in the terminal and then run `docker compose down`. If you change the code, start it again with the same command so Docker picks up the changes.
+
 Built with React, Vite, Tailwind CSS, and DaisyUI.
 
 https://daisyui.com/
@@ -44,35 +52,10 @@ Commiting personal computer lines will conflict the project on other members' co
 
 ## Pico desk alerts
 
-```text
-website (Chrome/Edge) --USB serial, one JSON line per message--> Pico
-```
+The Pico is the small device on the desk that reminds the user to move, drink water and do their quests. It has a screen, a light, a buzzer and a button. It is connected to the computer with a USB cable, and the website tells it what to do.
 
-The website owns the quest clock and the reminder times; the Pico rings, lights and shows
-them on the OLED. The water alert runs on the Pico with the website's `waterMinutes`.
-One button press dismisses every alert. Messages only go from the website to the Pico.
+When a quest is ready, the Pico beeps and lights up for ten seconds and then shows "QUEST" on the screen until the user presses the button. It also shows the reminders the user created, like "Take your pill", at the time they chose, and it reminds them to drink water every few minutes. When the user logs in, the Pico shows a welcome message and plays a short sound. All of this follows the user's settings on the website, so if they turn off the sound or the light, the Pico does the same. Pressing the button once hides whatever is on the screen.
 
-### 1. Flash the Pico
+The first time, the program has to be copied onto the Pico. Build it with the Raspberry Pi Pico extension in VS Code, then hold the BOOTSEL button while plugging the Pico in, and drag the file `Pico.uf2` from the `Pico/build` folder onto it. This only has to be done again when the Pico code changes.
 
-Compile with the Raspberry Pi Pico VS Code extension. Hold BOOTSEL while plugging in the Pico
-and copy `Pico/build/Pico.uf2` onto it. Only needed again when the Pico code changes.
-
-### 2. Connect it to the website
-
-Plug the Pico into the computer by USB and open the website in Chrome or Edge
-(Web Serial does not exist in Firefox or Safari). Go to Settings and press **Connect desk (USB)**:
-the Desk device card then shows "Connected via USB". Keep the tab open, because quests and
-reminders are sent from the browser.
-
-### 3. Messages
-
-Each message is one JSON line ending in `\n`. To test without the website, send these lines from
-any serial monitor (115200 baud, line ending LF):
-
-```text
-{"type":"settings","mode":"both","steadyLight":false,"waterMinutes":2,"waterMl":350}
-{"type":"quest","kind":"exercise"}           10 s sound + light, then "QUEST" until the button is pressed
-{"type":"quest","kind":"social"}
-{"type":"reminder","text":"Take your pill"}  text on the OLED for 60 s
-{"type":"welcome"}                           "WELCOME" for 3 s + 1 s beep, sent once after login
-```
+To connect it, plug the Pico into the computer and open the website in Chrome or Edge, because other browsers cannot talk to USB devices. Go to Settings and press "Connect desk (USB)". The Desk device card will then say "Connected via USB". Keep the website open while using the desk, because the alerts are sent from there.
