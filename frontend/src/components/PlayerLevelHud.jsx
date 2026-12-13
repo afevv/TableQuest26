@@ -1,6 +1,7 @@
 import { useState } from "react";
+import nodeTrophy from "../assets/icons/node-trophy.svg";
 
-function PlayerLevelHud({ progress: { level, xp, needed }, levels, onAddXp }) {
+function PlayerLevelHud({ progress: { level, xp, needed }, levels, trophies = [], onAddXp }) {
   const [firstLevel] = useState(level);
   const hasLeveledUp = level > firstLevel;
 
@@ -51,6 +52,19 @@ function PlayerLevelHud({ progress: { level, xp, needed }, levels, onAddXp }) {
           value={xp}
           max={needed}
         />
+        {trophies.length > 0 && (
+          <div className="mt-2 flex gap-1.5">
+            {trophies.map(({ id, label, earned }) => (
+              <img
+                key={id}
+                src={nodeTrophy}
+                alt={`${label}${earned ? "" : " (not earned yet)"}`}
+                title={label}
+                className={`size-6 rounded-full p-1 ${earned ? "bg-[#f5c542]" : "bg-[#e7edf5] opacity-40"}`}
+              />
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );
