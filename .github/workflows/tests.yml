@@ -36,6 +36,5 @@ jobs:
         working-directory: Pico
     steps:
       - uses: actions/checkout@v4
-      # Replace these two lines with Alvaro's g++ command
-      - run: g++ -std=c++17 -o pico_tests tests/test_pico.cpp
+      - run: g++ -std=c++17 -I tests/fake -o pico_tests tests/test_pico.cpp
       - run: ./pico_tests
