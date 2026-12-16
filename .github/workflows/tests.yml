@@ -1,0 +1,41 @@
+name: Tests
+
+on: pull_request
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - run: pytest
+
+  website:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: npm test
+
+  pico:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Pico
+    steps:
+      - uses: actions/checkout@v4
+      # Replace these two lines with Alvaro's g++ command
+      - run: g++ -std=c++17 -o pico_tests tests/test_pico.cpp
+      - run: ./pico_tests
