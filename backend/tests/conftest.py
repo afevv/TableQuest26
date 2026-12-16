@@ -73,8 +73,8 @@ class FakeDatabase:
         return FakeCollection(self.db[name])
 
 
-def make_quest(quest_id, order, kind="exercise"):
-    return {"_id": quest_id, "path": "exercise", "kind": kind, "label": quest_id,
+def make_quest(quest_id, order, kind="exercise", path="exercise"):
+    return {"_id": quest_id, "path": path, "kind": kind, "label": quest_id,
             "xpReward": 25, "order": order, "active": True,
             "unit": {"id": "reach", "title": "Reach", "order": 1}}
 
@@ -88,6 +88,7 @@ def client():
         make_quest("table-lat-stretch", 1),
         make_quest("chest-opener", 2),
         make_quest("reach-trophy", 3, kind="trophy"),
+        make_quest("say-hello", 1, kind="social", path="social"),
     ])
     app.dependency_overrides[get_db] = lambda: FakeDatabase(db)
     app.dependency_overrides[get_clerk_id] = lambda: CLERK_ID
