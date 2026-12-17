@@ -1,6 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useSearchParams } from "react-router";
-import QuestEditor from "../components/QuestEditor/QuestEditor";
 import Sidebar from "../components/Sidebar";
 import ToggleSwitch from "../components/ToggleSwitch";
 import { HOME_TABS } from "../data/homeTabs";
@@ -10,9 +9,7 @@ import Social from "./Social";
 
 function TabLabel({ tab: { label, icon, theme }, isActive }) {
   return (
-    <span
-      className={`${theme} flex items-center gap-2 text-sm font-bold ${isActive ? "text-white" : "text-slate-400"}`}
-    >
+    <span className={`${theme} flex items-center gap-2 text-sm font-bold ${isActive ? "text-white" : "text-slate-400"}`}>
       <span
         aria-hidden="true"
         className={`size-5 mask-contain mask-center mask-no-repeat ${isActive ? "bg-(--accent)" : "bg-slate-400"}`}
@@ -27,7 +24,6 @@ function Home({ exercise, social, backend }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const isSocial = (searchParams.get("mode") ?? getSavedHomeTab()) === "social";
   const mode = isSocial ? "social" : "exercise";
-  const [isEditorOpen, setIsEditorOpen] = useState(false);
 
   useEffect(() => saveHomeTab(mode), [mode]);
 
@@ -45,20 +41,7 @@ function Home({ exercise, social, backend }) {
             <p className="mt-1 text-base md:text-lg text-white">Choose a quest path</p>
           </div>
           <div className="flex items-center gap-6">
-            {backend.adminMode && (
-              <button
-                type="button"
-                onClick={() => setIsEditorOpen(true)}
-                className="h-10 rounded-xl border border-[#f59e0b] px-4 text-sm font-bold text-[#f59e0b] hover:bg-[#f59e0b]/15"
-              >
-                ✎ Edit quests
-              </button>
-            )}
-            <div
-              role="group"
-              aria-label="Choose a quest path"
-              className={`${HOME_TABS[mode].theme} flex items-center gap-3`}
-            >
+            <div role="group" aria-label="Choose a quest path" className={`${HOME_TABS[mode].theme} flex items-center gap-3`}>
               <TabLabel tab={HOME_TABS.exercise} isActive={!isSocial} />
               <ToggleSwitch
                 checked={isSocial}
@@ -73,7 +56,6 @@ function Home({ exercise, social, backend }) {
         </header>
 
         {isSocial ? <Social quests={social} backend={backend} /> : <Exercise quests={exercise} />}
-        {isEditorOpen && <QuestEditor backend={backend} path={mode} onClose={() => setIsEditorOpen(false)} />}
       </main>
     </div>
   );

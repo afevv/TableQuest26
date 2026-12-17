@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.desk.models import Desk
 from app.quests.models import PathKind, PathProgress
@@ -72,6 +72,10 @@ class AdminModeUpdate(BaseModel):
 
 class DepartmentUpdate(BaseModel):
     department: str | None
+
+
+class DepartmentCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
 
 
 class XpRequest(BaseModel):
