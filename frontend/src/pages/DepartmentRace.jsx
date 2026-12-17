@@ -2,8 +2,7 @@ import { useEffect, useState } from "react"
 import { Link } from "react-router"
 import DepartmentRace_Header from "../components/DepartmentRace/DepartmentRace_Header"
 import DepartmentRace_Toggle from "../components/DepartmentRace/DepartmentRace_Toggle"
-import DepartmentRace_Leaderboard from "../components/DepartmentRace/DepartmentRace_Leaderboard"
-import DepartmentRace_MemberLeaderBoard from "../components/DepartmentRace/DepartmentRace_MemberLeaderBoard"
+import Leaderboard from "../components/DepartmentRace/Leaderboard"
 import DepartmentRace_Footer from "../components/DepartmentRace/DepartmentRace_Footer"
 import Sidebar from "../components/Sidebar"
 
@@ -53,14 +52,22 @@ function DepartmentRace({ backend }) {
 
           <DepartmentRace_Toggle value={view} onChange={setView} teamName={department} />
           {view === "departments" ? (
-            <DepartmentRace_Leaderboard goal={race.goalMeters} departments={race.departments} teamName={department} />
-          ) : (
-            <DepartmentRace_MemberLeaderBoard
-              teamName={department}
+            <Leaderboard
+              title={`Race to ${race.goalMeters} m`}
               goal={race.goalMeters}
-              members={race.members}
-              userId={user.id}
+              rows={race.departments}
+              myId={department}
             />
+
+          ) : (
+
+            <Leaderboard
+              title={department || "Your team"}
+              goal={race.goalMeters}
+              rows={race.members}
+              myId={user.id}
+            />
+
           )}
 
           <DepartmentRace_Footer teamName={department} myMeters={myMeters} ahead={ahead} />
