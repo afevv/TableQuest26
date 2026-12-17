@@ -2,6 +2,7 @@ from typing import Any
 
 import httpx
 
+from app.common import now
 from app.config import get_settings
 
 
@@ -9,6 +10,29 @@ class DeskServiceError(Exception):
     def __init__(self, status_code: int, detail: str):
         self.status_code = status_code
         self.detail = detail
+
+
+async def record_simulator_movement(db, user: dict, desk_id: str, position_mm: float) -> None:
+    previous_desk_id = user.get("simulatorDeskId")
+    previous_position = user.get("simulatorPositionMm")
+
+    if previous_desk_id == desk_id and previous_position is not None:
+        meters = round(abs(position_mm - previous_position) / 1000, 3)
+        if meters > 0 and user.get("department"):
+            await db.deskMoves.insert_one({
+                "userId": user["_id"],
+                "department": user["department"],
+                "deskId": desk_id,
+                "meters": meters,
+                "day": now().date().isoformat(),
+                "recordedAt": now(),
+                "source": "simulator",
+            })
+
+    await db.users.update_one(
+        {"_id": user["_id"]},
+        {"$set": {"simulatorDeskId": desk_id, "simulatorPositionMm": position_mm}},
+    )
 
 
 class DeskService:
@@ -73,6 +97,12 @@ class DeskService:
         if not settings.desk_min_position_mm <= position_mm <= settings.desk_max_position_mm:
             raise DeskServiceError(400, "Desk position is outside the permitted range")
         return await self.request("PUT", desk_id, "state", {"position_mm": position_mm})
+
+    async def set_anti_collision(self, desk_id: str, enabled: bool) -> dict:
+        return await self.request("PUT", desk_id, "state", {"anti_collision_enabled": enabled})
+
+    async def set_control_mode(self, desk_id: str, mode: str) -> dict:
+        return await self.request("PUT", desk_id, "state", {"control_mode": mode})
 
 
 def get_desk_service() -> DeskService:
