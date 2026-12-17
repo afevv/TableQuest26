@@ -1,3 +1,5 @@
+from bson import ObjectId
+
 from app.main import app
 from app.quests.progression import level_from_xp
 from app.Users.auth import get_clerk_id
@@ -70,3 +72,21 @@ def test_milestone_keeps_its_fact(client):
     stop = {"id": "moon", "name": "Moon mission", "distance": 100, "fact": "The Moon drifts away."}
     assert client.post("/admin/milestones", json=stop).json() == [stop]
     assert client.get("/config").json()["milestones"] == [stop]
+
+
+REMINDER = {"time": "09:00", "text": "Take your pill"}
+
+
+def test_unknown_reminder_returns_404(client):
+    assert client.put("/me/reminders/not-an-id", json=REMINDER).status_code == 404
+    assert client.put(f"/me/reminders/{ObjectId()}", json=REMINDER).status_code == 404
+
+
+def test_invalid_values_are_refused(client):
+    assert client.post("/me/reminders", json={"time": "banana", "text": "x"}).status_code == 422
+    settings = client.get("/me").json()["settings"]
+    settings["water"]["goalMl"] = 0
+    assert client.put("/me/settings", json=settings).status_code == 422
+    settings["water"]["goalMl"] = 2500
+    settings["workStart"] = "banana"
+    assert client.put("/me/settings", json=settings).status_code == 422

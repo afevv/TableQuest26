@@ -50,13 +50,16 @@ function QuestPath({ quests, colleagues, children }) {
           <PlayerLevelHud
             progress={quests.progress}
             levels={data.levels}
+            trophies={nodes
+              .filter((node) => node.kind === "trophy")
+              .map((node) => ({ ...node, earned: completedIds.includes(node.id) }))}
             onAddXp={quests.isAdmin ? quests.addTestXp : undefined}
           />
         </header>
 
-        <div className={`mt-5 ${children ? COLUMNS : ""}`}>
+        <div className={`mt-5 ${COLUMNS}`}>
           <div className="relative mx-auto w-full max-w-[560px] pb-10">
-            <Mascot image={mascot} emoji={stage.emoji} top={mascotTop} />
+            <Mascot image={mascot} top={mascotTop} />
             {data.units.map((unit) => (
               <section key={unit.id}>
                 <h2 className="mb-6 flex items-center gap-4 whitespace-nowrap pt-2 text-[11px] font-bold uppercase leading-4 tracking-[0.14em] text-[#8492a8] before:h-px before:flex-1 before:bg-[#d5d9df] after:h-px after:flex-1 after:bg-[#d5d9df]">
@@ -69,6 +72,7 @@ function QuestPath({ quests, colleagues, children }) {
                       node={node}
                       index={index}
                       status={getStatus(node)}
+                      others={colleagues?.filter((c) => c[`${data.kind}QuestId`] === node.id)}
                       onSelect={setSelectedId}
                     />
                   ))}

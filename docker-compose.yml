@@ -1,0 +1,31 @@
+services:
+  desk-simulator:
+    image: python:3.12-slim
+    working_dir: /app
+    volumes:
+      - ./api-simulator:/app
+    command: python simulator/main.py --port 8001
+    ports:
+      - "8001:8001"
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: docker/Dockerfile
+    env_file: ./backend/.env
+    environment:
+      DESK_API_URL: http://desk-simulator:8001
+    ports:
+      - "8000:8000"
+    depends_on:
+      - desk-simulator
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    env_file: ./frontend/.env
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
