@@ -1,9 +1,8 @@
 import { formatDistance } from "../../../../controller/spaceJourney/milestones"
 
-function Leaderboard({ title, rows, myId, perMember = false }) {
+function Leaderboard({ title, goal, rows, myId, perMember = false }) {
   const valueOf = (row) => (perMember ? row.metersPerMember : row.meters)
-  // The leader has a full bar. Everyone else is compared to them.
-  const goal = Math.max(...rows.map(valueOf), 1)
+  const max = goal ?? Math.max(...rows.map(valueOf), 1)
 
   return (
     <div className="card bg-[#262626] mt-10 rounded-3xl">
@@ -23,7 +22,7 @@ function Leaderboard({ title, rows, myId, perMember = false }) {
                   <span>{formatDistance(valueOf(row))}{perMember && " per member"}</span>
                 </div>
 
-                <progress className="progress progress-success w-full" value={valueOf(row)} max={goal} />
+                <progress className="progress progress-success w-full" value={valueOf(row)} max={max} />
                 
               </li>
             )

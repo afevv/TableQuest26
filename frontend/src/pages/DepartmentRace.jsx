@@ -61,7 +61,8 @@ function DepartmentRace({ backend }) {
         <RaceToggle value={view} onChange={setView} teamName={department} />
         {view === "departments" ? (
           <Leaderboard
-            title="Leaderboard"
+            title={race.goalMeters ? `Race to ${race.goalMeters} m` : "Leaderboard"}
+            goal={race.goalMeters}
             rows={race.departments}
             myId={department}
             perMember
@@ -69,6 +70,7 @@ function DepartmentRace({ backend }) {
         ) : (
           <Leaderboard
             title={`${department || "Your team"} leaderboard`}
+            goal={race.goalMeters}
             rows={race.members}
             myId={user.id}
           />
