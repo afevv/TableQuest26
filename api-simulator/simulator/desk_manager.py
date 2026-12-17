@@ -14,7 +14,7 @@ class DeskManager:
     SECONDS_PER_DAY = 86400
     DAY_START_HOUR = 6
     NIGHT_START_HOUR = 18
-    POWER_OFF_CHANCE = 0.03
+    POWER_OFF_CHANCE = 0.0
 
     def __init__(self, simulation_speed=60):
         self.desks = {}
@@ -70,7 +70,7 @@ class DeskManager:
                 self.users[desk_id] = self._create_user(desk, user_type)
                 logger.info(f"Desk ID={desk_id} added with user type {user_type}.")
                 return True
-            logger.warning(f"Desk ID={desk_id} already exists. Skipping addition.")
+            logger.info(f"Desk ID={desk_id} already loaded. Keeping existing desk.")
             return False
 
     def remove_desk(self, desk_id):
@@ -89,7 +89,7 @@ class DeskManager:
         """Check if the current time is during the day."""
         simulated_time_h = (self.current_time_s % self.SECONDS_PER_DAY) / 3600
         daytime = self.DAY_START_HOUR <= simulated_time_h < self.NIGHT_START_HOUR
-        logger.info(f"Daytime check: {'Day' if daytime else 'Night'} (Simulated hour: {simulated_time_h:.2f}).")
+        logger.debug(f"Daytime check: {'Day' if daytime else 'Night'} (Simulated hour: {simulated_time_h:.2f}).")
         return daytime
 
     def increment_time(self):
@@ -115,7 +115,7 @@ class DeskManager:
         while not self.stop_event.is_set():
             with self.lock:
                 for desk_id, desk in self.desks.items():
-                    if desk_id not in self.powered_off_desks:
+                    if desk_id not in self.powered_off_desks and desk.state.get("controlMode", "simulated") == "simulated":
                         desk.update()
             time.sleep(1)
             self.increment_time()
@@ -126,7 +126,8 @@ class DeskManager:
             if self.is_daytime():
                 with self.lock:
                     for desk_id, user in self.users.items():
-                        if desk_id not in self.powered_off_desks:
+                        desk = self.desks[desk_id]
+                        if desk_id not in self.powered_off_desks and desk.state.get("controlMode", "simulated") == "simulated":
                             logger.debug(f"User simulation for desk {desk_id}.")
                             user.simulate(5*self.simulation_speed)
             time.sleep(5)
@@ -165,7 +166,7 @@ class DeskManager:
             self.simulation_thread.start()
             logger.info("User simulation thread started.")
 
-        if self.power_off_thread is None or not self.power_off_thread.is_alive():
+        if self.POWER_OFF_CHANCE > 0 and (self.power_off_thread is None or not self.power_off_thread.is_alive()):
             self.power_off_thread = threading.Thread(target=self._simulate_power_off)
             self.power_off_thread.start()
             logger.info("Power-off simulation thread started.")
@@ -222,6 +223,11 @@ class DeskManager:
                         )
                         desk.config.update(desk_data["config"])
                         desk.state.update(desk_data["state"])
+                        desk.state["status"] = "Normal"
+                        desk.state["isAntiCollision"] = False
+                        desk.state.setdefault("antiCollisionEnabled", True)
+                        desk.state.setdefault("controlMode", "simulated")
+                        desk.state["speed_mms"] = 0
                         desk.usage.update(desk_data["usage"])
                         desk.lastErrors = desk_data["lastErrors"]
                         desk.clock_s = desk_data["clock_s"]

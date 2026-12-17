@@ -2,7 +2,7 @@ import argparse
 import ssl
 import random
 import logging
-from http.server import HTTPServer
+from http.server import ThreadingHTTPServer
 from users import UserType
 from desk_manager import DeskManager
 from simple_rest_server import SimpleRESTServer
@@ -28,7 +28,7 @@ def generate_desk_name():
     return f"DESK {random.randint(1000, 9999)}"
 
 def run(
-    server_class=HTTPServer,
+    server_class=ThreadingHTTPServer,
     handler_class=SimpleRESTServer,
     host="0.0.0.0",
     port=8000,
