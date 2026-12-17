@@ -1,6 +1,7 @@
 import json
 import logging
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from urllib.parse import unquote, urlsplit
 from desk_manager import DeskManager
 
 logger = logging.getLogger(__name__)
@@ -42,11 +43,14 @@ class SimpleRESTServer(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(response_body)))
         self.end_headers()
         self.wfile.write(response_body)
-        logger.info(f"Response sent: {status_code} - {data}")
+
+    def log_message(self, format, *args):
+        return
 
     def _is_valid_path(self):
         # Path format: /api/<version>/<api_key>/desks[/<desk_id>]
-        self.path_parts = self.path.strip("/").split("/")
+        path = unquote(urlsplit(self.path).path)
+        self.path_parts = path.strip("/").split("/")
 
         if len(self.path_parts) < 4 or self.path_parts[0] != "api":
             logger.warning(f"Invalid endpoint: {self.path}")
@@ -66,14 +70,14 @@ class SimpleRESTServer(BaseHTTPRequestHandler):
             self._send_response(400, {"error": "Invalid API version"})
             return False
 
-        logger.info(f"Valid API request: {self.path}")
+        logger.debug(f"Valid API request: {self.path}")
         return True
 
     def do_GET(self):
         if not self._is_valid_path():
             return
 
-        logger.info(f"Handling GET request for {self.path}")
+        logger.debug(f"Handling GET request for {self.path}")
         if self.path_parts[3] == "desks":
             if len(self.path_parts) == 4:
                 desk_ids = self.desk_manager.get_desk_ids()
@@ -106,7 +110,7 @@ class SimpleRESTServer(BaseHTTPRequestHandler):
         if not self._is_valid_path():
             return
 
-        logger.info(f"Handling PUT request for {self.path}")
+        logger.debug(f"Handling PUT request for {self.path}")
         if self.path_parts[3] == "desks":
             if len(self.path_parts) == 6:
                 # Update a specific category of a specific desk

@@ -1,6 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useSearchParams } from "react-router";
-import QuestEditor from "../components/QuestEditor/QuestEditor";
 import Sidebar from "../components/Sidebar";
 import ToggleSwitch from "../components/ToggleSwitch";
 import { HOME_TABS } from "../data/homeTabs";
@@ -27,7 +26,6 @@ function Home({ exercise, social, backend }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const isSocial = (searchParams.get("mode") ?? getSavedHomeTab()) === "social";
   const mode = isSocial ? "social" : "exercise";
-  const [isEditorOpen, setIsEditorOpen] = useState(false);
 
   useEffect(() => saveHomeTab(mode), [mode]);
 
@@ -59,21 +57,9 @@ function Home({ exercise, social, backend }) {
             />
             <TabLabel tab={HOME_TABS.social} isActive={isSocial} />
           </div>
-          <div className="flex justify-end">
-            {backend.adminMode && (
-              <button
-                type="button"
-                onClick={() => setIsEditorOpen(true)}
-                className="h-10 rounded-xl border border-[#f59e0b] px-4 text-sm font-bold text-[#f59e0b] hover:bg-[#f59e0b]/15"
-              >
-                ✎ Edit quests
-              </button>
-            )}
-          </div>
         </header>
 
         {isSocial ? <Social quests={social} backend={backend} /> : <Exercise quests={exercise} backend={backend} />}
-        {isEditorOpen && <QuestEditor backend={backend} path={mode} onClose={() => setIsEditorOpen(false)} />}
       </main>
     </div>
   );

@@ -6,7 +6,7 @@ logger = logging.getLogger(__name__)
 
 class Desk:
     DEFAULT_SPEED_MMS = 32
-    COLLISION_CHANCE = 0.03
+    COLLISION_CHANCE = 0.005
     MAX_ERROR_COUNT = 10
     ERROR_CODE_E93 = 93
 
@@ -24,6 +24,8 @@ class Desk:
             "isOverloadProtectionUp": False,
             "isOverloadProtectionDown": False,
             "isAntiCollision": False,
+            "antiCollisionEnabled": True,
+            "controlMode": "simulated",
         }
         self.usage = {
             "activationsCounter": 25,
@@ -40,8 +42,7 @@ class Desk:
         self.clock_s = 180
         self.collision_occurred = False
 
-        logger.info(f"Desk initialized: ID={desk_id}, Name={name}, Manufacturer={manufacturer}, "
-            f"Position={initial_position}, Min={min_position}, Max={max_position}")
+        logger.info(f"TABLE {name} ready at {initial_position} mm")
 
 
     def get_target_position(self):
@@ -53,10 +54,8 @@ class Desk:
         """Set the target position to move towards, respecting min and max limits."""
         with self.lock:
             self.target_position_mm = max(self.min_position, min(position_mm, self.max_position))
-            logger.info(f"Desk target position set: ID={self.desk_id}, Requested={position_mm}, Accepted={self.target_position_mm}")
             if position_mm != self.state["position_mm"]:
                 self.usage["activationsCounter"] += 1
-                logger.info(f"Desk activated: ID={self.desk_id}, ActivationCounter={self.usage['activationsCounter']}")
 
     def _generate_error(self):
         """Generate an error during movement."""
@@ -89,28 +88,27 @@ class Desk:
                 self.state["position_mm"] = min(self.state["position_mm"], self.max_position)
                 self.state["speed_mms"] = self.DEFAULT_SPEED_MMS
                 successful_movement = True
-                logger.info(f"Desk moving up: ID={self.desk_id}, Position={self.state['position_mm']}")
             elif self.state["position_mm"] > self.target_position_mm:
                 self.state["position_mm"] -= min(self.DEFAULT_SPEED_MMS, self.state["position_mm"] - self.target_position_mm)
                 self.state["position_mm"] = max(self.state["position_mm"], self.min_position)
                 self.state["speed_mms"] = -self.DEFAULT_SPEED_MMS
                 successful_movement = True
-                logger.info(f"Desk moving down: ID={self.desk_id}, Position={self.state['position_mm']}")
+            if successful_movement:
+                logger.info(f"TABLE {self.config['name']} height={self.state['position_mm']} mm speed={self.state['speed_mms']} mm/s")
             else:
                 self.state["speed_mms"] = 0
 
             if (previous_position < self.sit_stand_position <= self.state["position_mm"]) or \
                (previous_position > self.sit_stand_position >= self.state["position_mm"]):
                 self.usage["sitStandCounter"] += 1
-                logger.info(f"Desk crossed sit/stand position: ID={self.desk_id}, SitStandCounter={self.usage['sitStandCounter']}")
 
 
             if successful_movement:
                 if self.state["isAntiCollision"]:
                     self.state["isAntiCollision"] = False
                     self.state["status"] = "Normal"
-                    logger.info(f"Desk reset from collision: ID={self.desk_id}, Time={self.clock_s}, Position={self.state['position_mm']}")
-                elif random.random() < self.COLLISION_CHANCE:
+                    logger.info(f"TABLE {self.config['name']} collision cleared at {self.state['position_mm']} mm")
+                elif self.state["antiCollisionEnabled"] and random.random() < self.COLLISION_CHANCE:
                     self._generate_error()
                     if self.state["speed_mms"] > 0:
                         self.state["position_mm"] = max(self.state["position_mm"] - 10, self.min_position)
@@ -133,8 +131,16 @@ class Desk:
     def update_category(self, category, data):
         """Update a specific category of the desk."""
         with self.lock:
-            if category == "state" and "position_mm" in data:
-                self.set_target_position(data["position_mm"])
+            if category == "state":
+                if "position_mm" in data:
+                    self.set_target_position(data["position_mm"])
+                    if self.state.get("controlMode", "simulated") == "manual":
+                        self.state["position_mm"] = self.target_position_mm
+                        self.state["speed_mms"] = 0
+                if "anti_collision_enabled" in data:
+                    self.state["antiCollisionEnabled"] = bool(data["anti_collision_enabled"])
+                if data.get("control_mode") in {"manual", "simulated"}:
+                    self.state["controlMode"] = data["control_mode"]
                 return True
 
             return False

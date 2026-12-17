@@ -6,8 +6,8 @@ import Home from './pages/Home'
 import DepartmentRace from './pages/DepartmentRace'
 import SpaceJourney from './pages/SpaceJourney'
 import Settings from './pages/Settings'
+import AdminPage from './pages/AdminPage'
 import Help from './pages/Help'
-import Report from './pages/Report'
 import AlarmToast from './components/AlarmToast'
 import { useBackend } from '../../controller/backend/useBackend'
 import { updatePico } from '../../controller/pico/picoBridge'
@@ -58,7 +58,7 @@ function App() {
           <Route path="/help" element={<Help backend={backend} />} />
           <Route path="/info" element={<Navigate to="/help" replace />} />
           <Route path="/about-us" element={<Navigate to="/help" replace />} />
-          <Route path="/report" element={<Report backend={backend} />} />
+          <Route path="/admin-page" element={<AdminPage backend={backend} />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

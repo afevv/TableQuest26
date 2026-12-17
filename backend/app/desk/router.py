@@ -3,8 +3,8 @@ from fastapi import APIRouter, HTTPException
 from app.common import now
 from app.config import get_settings
 from app.db import Database
-from app.desk.models import Desk, DeskAssignment, DeskPositionRequest, MoveRequest, Race
-from app.desk.service import DeskServiceError, get_desk_service
+from app.desk.models import Desk, DeskAntiCollisionRequest, DeskAssignment, DeskControlModeRequest, DeskPositionRequest, MoveRequest, Race
+from app.desk.service import DeskServiceError, get_desk_service, record_simulator_movement
 from app.quests.progression import get_game_config
 from app.Users.auth import CurrentUser
 
@@ -36,15 +36,17 @@ async def get_desk(desk_id: str, user: CurrentUser):
 
 
 @router.get("/me/desk")
-async def get_my_desk(user: CurrentUser):
+async def get_my_desk(user: CurrentUser, db: Database):
     desk_id = assigned_desk_id(user)
     if desk_id is None:
         raise HTTPException(400, "No desk is assigned to this user")
     try:
         settings = get_settings()
+        desk = await get_desk_service().get_desk(desk_id)
+        await record_simulator_movement(db, user, desk_id, desk["state"]["position_mm"])
         return {
             "deskId": desk_id,
-            "desk": await get_desk_service().get_desk(desk_id),
+            "desk": desk,
             "limits": {
                 "minPositionMm": settings.desk_min_position_mm,
                 "maxPositionMm": settings.desk_max_position_mm,
@@ -76,6 +78,28 @@ async def set_my_desk_position(request: DeskPositionRequest, user: CurrentUser):
         desk_error(error)
 
 
+@router.put("/me/desk/anti-collision")
+async def set_my_desk_anti_collision(request: DeskAntiCollisionRequest, user: CurrentUser):
+    desk_id = assigned_desk_id(user)
+    if desk_id is None:
+        raise HTTPException(400, "No desk is assigned to this user")
+    try:
+        return await get_desk_service().set_anti_collision(desk_id, request.enabled)
+    except DeskServiceError as error:
+        desk_error(error)
+
+
+@router.put("/me/desk/control-mode")
+async def set_my_desk_control_mode(request: DeskControlModeRequest, user: CurrentUser):
+    desk_id = assigned_desk_id(user)
+    if desk_id is None:
+        raise HTTPException(400, "No desk is assigned to this user")
+    try:
+        return await get_desk_service().set_control_mode(desk_id, request.mode)
+    except DeskServiceError as error:
+        desk_error(error)
+
+
 @router.post("/me/desk/move", response_model=Desk)
 async def move_desk(move: MoveRequest, user: CurrentUser, db: Database):
     config = await get_game_config(db)
@@ -98,6 +122,7 @@ async def move_desk(move: MoveRequest, user: CurrentUser, db: Database):
         "department": user["department"],
         "meters": meters,
         "day": now().date().isoformat(),
+        "recordedAt": now(),
     })
     return desk
 

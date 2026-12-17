@@ -21,6 +21,14 @@ class DeskPositionRequest(BaseModel):
     positionMm: int = Field(ge=0)
 
 
+class DeskAntiCollisionRequest(BaseModel):
+    enabled: bool
+
+
+class DeskControlModeRequest(BaseModel):
+    mode: Literal["manual", "simulated"]
+
+
 class DepartmentScore(BaseModel):
     name: str
     meters: float

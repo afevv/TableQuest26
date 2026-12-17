@@ -103,8 +103,8 @@ function Sidebar({ backend, homeMode = getSavedHomeTab() }) {
         {mainNavItems.map((item) => <NavItem key={item.to} {...item} />)}
         {backend.adminMode && (
           <NavItem
-            to="/report"
-            label="Report"
+            to="/admin-page"
+            label="Admin"
             icon={reportIcon}
             activeClass="border-[#f59e0b] bg-[#f59e0b]/20 text-[#f59e0b]"
           />
