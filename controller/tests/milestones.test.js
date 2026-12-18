@@ -1,6 +1,12 @@
 import {describe, test, expect} from "vitest"
 
-import {formatDistance, getNextStop} from "../spaceJourney/milestones.js"
+import {
+  formatDistance,
+  getDaysLeft,
+  getLastStop,
+  getMilestoneProgress,
+  getNextStop,
+} from "../spaceJourney/milestones.js"
 
 const stops = [
     { name: "Stop A", distance: 10 },
@@ -17,10 +23,43 @@ describe("formatDistance", () => {
     })
 })
 
-describe("getNextStop", () => {
-    test("finds the next stop, or null after the last one", () => {
+describe("getNextStop and getLastStop", () => {
+    test("finds the right stops between A and B", () => {
+        expect(getLastStop(stops, 5)).toBeNull()
         expect(getNextStop(stops, 5).name).toBe("Stop A")
+        expect(getLastStop(stops, 50).name).toBe("Stop A")
         expect(getNextStop(stops, 50).name).toBe("Stop B")
+        expect(getLastStop(stops, 2500).name).toBe("Stop C")
         expect(getNextStop(stops, 2500)).toBeNull()
+    })
+})
+
+describe("getMilestoneProgress", () => {
+    test("Starts at 0 and ends at 100", () => {
+        expect(getMilestoneProgress(stops, 0)).toBe(0)
+        expect(getMilestoneProgress(stops, 1000)).toBe(100)
+        expect(getMilestoneProgress(stops, 5000)).toBe(100)
+    })
+})
+
+describe("getMilestoneProgress", () => {
+    test("If traveled goes up, progress never goes down", () => {
+
+        let previous = 0;
+
+        for (let t = 0; t <= 1000; t = t + 10) {
+            const current = getMilestoneProgress(stops, t)
+            expect(current).toBeGreaterThanOrEqual(previous)
+            previous = current;
+        }
+    })
+})
+
+describe("getDaysLeft", () => {
+    test("calculates days left and handles missing pace or stop", () => {
+        expect(getDaysLeft(90, stops[1], 100)).toBe(10)
+        expect(getDaysLeft(90, stops[1], 300)).toBe(4)
+        expect(getDaysLeft(1000, null, 500)).toBeNull()
+        expect(getDaysLeft(90, stops[1], 0)).toBeNull()
     })
 })
