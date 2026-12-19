@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { getWaterPlan } from "../../../../controller/water/waterPlan";
+import waterDrop from "../../assets/icons/water-drop.svg";
 import Counter from "./Counter";
 import SettingsCard from "./SettingsCard";
 import WaterGlass from "./WaterGlass";
@@ -144,9 +145,7 @@ function WaterSettings({ settings, limits, onChange }) {
       </div>
 
       <div className="mt-5 flex items-start gap-3 text-[14px]">
-        <svg aria-hidden="true" viewBox="0 0 24 24" className="mt-0.5 size-5 shrink-0 fill-none stroke-[#1687df] stroke-[2]">
-          <path d="M12 3S6.5 10.1 6.5 15a5.5 5.5 0 0011 0C17.5 10.1 12 3 12 3z" />
-        </svg>
+        <img src={waterDrop} alt="" className="mt-0.5 size-5 shrink-0" />
         <p>
           <strong>{alertCount} water alerts</strong>, one every {alertMinutes} min
           <span className="text-neutral-400">

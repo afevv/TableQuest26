@@ -1,12 +1,9 @@
 import { useEffect, useState } from "react";
+import ErrorMessage from "../common/ErrorMessage";
 import LevelsEditor from "./LevelsEditor";
 import QuestForm from "./QuestForm";
 
 const SMALL_BUTTON = "rounded-lg px-2 py-1 text-xs font-bold text-white/80 hover:bg-white/10 disabled:opacity-30";
-
-function errorText(detail) {
-  return typeof detail === "string" ? detail : "Fill in the name and duration, and use a valid XP number";
-}
 
 function QuestRow({ quest, isFirst, isLast, onMove, onToggle, onEdit }) {
   const isTrophy = quest.kind === "trophy";
@@ -70,19 +67,19 @@ function QuestEditor({ backend, path, onClose }) {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    api.get(`/admin/quests/${path}`).then(setUnits);
+    api.get(`/admin/quests/${path}`).then(setUnits).catch((requestError) => setError(requestError.message));
   }, [api, path]);
 
   async function send(request) {
-    const result = await request;
-    if (result.detail) {
-      setError(errorText(result.detail));
+    try {
+      setUnits(await request);
+      setError("");
+      reloadPath(path);
+      return true;
+    } catch (error) {
+      setError(error.message);
       return false;
     }
-    setUnits(result);
-    setError("");
-    reloadPath(path);
-    return true;
   }
 
   async function saveForm(fields) {
@@ -116,12 +113,12 @@ function QuestEditor({ backend, path, onClose }) {
         )}
 
         <div className="overflow-y-auto p-5">
-          {error && <p className="mb-4 rounded-xl bg-red-500/15 px-3 py-2 text-sm text-red-300">{error}</p>}
+          <ErrorMessage className="mb-4">{error}</ErrorMessage>
           {tab === "levels" && <LevelsEditor backend={backend} path={path} />}
           {tab === "quests" && form && (
             <QuestForm quest={form.quest} path={path} onSave={saveForm} onCancel={() => { setForm(null); setError(""); }} />
           )}
-          {tab === "quests" && !form && !units && <p className="text-white/60">Loading…</p>}
+          {tab === "quests" && !form && !units && !error && <p className="text-white/60">Loading…</p>}
           {tab === "quests" && !form && units && (
             <QuestList
               units={units}

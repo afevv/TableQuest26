@@ -1,3 +1,5 @@
+"""Tests that only a valid Clerk token logs you in."""
+
 import time
 
 import jwt
@@ -5,7 +7,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import HTTPException
 from fastapi.security import HTTPAuthorizationCredentials
 
-from app.Users import auth
+from app.users import auth
 
 # Our own key pair: the private key signs fake tokens, the public key checks them.
 PRIVATE_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)

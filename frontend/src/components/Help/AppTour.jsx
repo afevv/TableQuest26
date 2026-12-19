@@ -29,7 +29,6 @@ const tabs = [
     points: [
       "See how far your desk has travelled.",
       "Check the next stop and when you'll reach it.",
-      "Unlock a space fact at every stop.",
     ],
   },
   {

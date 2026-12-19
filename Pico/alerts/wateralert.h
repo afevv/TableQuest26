@@ -2,27 +2,24 @@
 
 #include <cstdio>
 #include "config.h"
+#include "alert.h"
 #include "alertsettings.h"
 #include "oled.h"
 
-class WaterAlert {
+class WaterAlert : public Alert {
 public:
     explicit WaterAlert(const AlertSettings& settings) : settings(settings) {}
 
-    void stop() { showing = false; }
-    bool isShowing() const { return showing; }
-
-    void update() {
-        uint32_t elapsed = nowMs() - startedAt;
+    void update() override {
+        uint32_t elapsed = elapsedMs();
         if (showing && elapsed >= WATER_SHOW_MS) showing = false;
         if (showing || elapsed < (uint32_t)settings.waterMinutes * 60 * 1000) return;
 
-        showing = true;
-        startedAt = nowMs();
+        show();
     }
 
-    void draw(Oled& oled) const {
-        bool blinkOff = !settings.steadyLight && ((nowMs() - startedAt) / WATER_BLINK_MS) % 2 == 1;
+    void draw(Oled& oled) const override {
+        bool blinkOff = !settings.steadyLight && (elapsedMs() / WATER_BLINK_MS) % 2 == 1;
         if (blinkOff) return;
 
         oled.drawCentered(12, "WATER", 3);
@@ -33,6 +30,4 @@ public:
 
 private:
     const AlertSettings& settings;
-    bool showing = false;
-    uint32_t startedAt = 0;
 };

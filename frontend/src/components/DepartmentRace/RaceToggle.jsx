@@ -3,7 +3,7 @@ const OPTIONS = [
   { value: "team", label: "Your team" },
 ]
 
-function DepartmentRace_Toggle({ value, onChange, teamName }) {
+function RaceToggle({ value, onChange, teamName }) {
   const activeIndex = OPTIONS.findIndex((option) => option.value === value)
 
   return (
@@ -37,4 +37,4 @@ function DepartmentRace_Toggle({ value, onChange, teamName }) {
   )
 }
 
-export default DepartmentRace_Toggle
+export default RaceToggle

@@ -1,10 +1,12 @@
+"""The shape of the user data, settings, reminders and admin requests."""
+
 from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
 
 from app.desk.models import Desk
-from app.quests.models import PathKind, PathProgress
+from app.quests.models import PathProgress
 
 TIME = r"^([01]\d|2[0-3]):[0-5]\d$"
 
@@ -27,11 +29,6 @@ class UserSettings(BaseModel):
 class Progress(BaseModel):
     exercise: PathProgress
     social: PathProgress
-
-
-class Device(BaseModel):
-    picoId: str
-    deskId: str
 
 
 class ReminderIn(BaseModel):
@@ -80,13 +77,7 @@ class DepartmentCreate(BaseModel):
     name: str = Field(min_length=1, max_length=100)
 
 
-class XpRequest(BaseModel):
-    path: PathKind
-    amount: int
-
-
 class Milestone(BaseModel):
     id: str
     name: str
     distance: float
-    fact: str = ""

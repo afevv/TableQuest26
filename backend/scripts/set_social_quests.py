@@ -3,7 +3,7 @@ last: small hellos with acquaintances, then appreciation, opening up, group time
 and finally making others feel included.
 It keeps every quest id, so everyone's progress stays where it is. It saves the old
 quests to social_quests_backup.json first.
-Run it from the backend folder:  .venv\\Scripts\\python set_social_quests.py"""
+Run it from the backend folder:  .venv\\Scripts\\python -m scripts.set_social_quests"""
 
 STAGES = {
     "notice": "Stage 1 · Notice",

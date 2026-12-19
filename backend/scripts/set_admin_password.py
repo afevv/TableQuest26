@@ -1,3 +1,5 @@
+"""Asks for the admin password and saves its hash. Run from backend: .venv\Scripts\python -m scripts.set_admin_password"""
+
 from getpass import getpass
 
 from pymongo import MongoClient

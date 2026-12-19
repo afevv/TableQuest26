@@ -19,9 +19,10 @@ function LevelsEditor({ backend, path }) {
   }
 
   async function save() {
-    const result = await api.put(`/admin/levels/${path}`, { names, levelXp });
-    if (result.detail) {
-      setMessage(typeof result.detail === "string" ? result.detail : "Check the names and XP numbers");
+    try {
+      await api.put(`/admin/levels/${path}`, { names, levelXp });
+    } catch (error) {
+      setMessage(error.message);
       return;
     }
     setConfig((current) => ({ ...current, levelXp }));

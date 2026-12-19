@@ -1,27 +1,24 @@
 #pragma once
 
 #include "config.h"
+#include "alert.h"
 #include "alertsettings.h"
 #include "buzzer.h"
 #include "oled.h"
 #include "rgbled.h"
 
-class QuestAlert {
+class QuestAlert : public Alert {
 public:
     QuestAlert(Buzzer& buzzer, RgbLed& led, const AlertSettings& settings)
         : buzzer(buzzer), led(led), settings(settings) {}
 
     void start(bool isSocial) {
         social = isSocial;
-        showing = true;
-        startedAt = nowMs();
+        show();
     }
 
-    void stop() { showing = false; }
-    bool isShowing() const { return showing; }
-
-    void update() {
-        uint32_t elapsed = nowMs() - startedAt;
+    void update() override {
+        uint32_t elapsed = elapsedMs();
         if (!showing || elapsed >= QUEST_RING_MS) {
             buzzer.stop();
             led.set(LED_OFF);
@@ -39,7 +36,7 @@ public:
         led.set(color);
     }
 
-    void draw(Oled& oled) const {
+    void draw(Oled& oled) const override {
         oled.drawCentered(4, "QUEST", 3);
         oled.drawCentered(32, social ? "SOCIAL" : "EXERCISE", 2);
         oled.drawCentered(54, "OPEN WEBSITE", 1);
@@ -50,8 +47,6 @@ private:
     RgbLed& led;
     const AlertSettings& settings;
     bool social = false;
-    bool showing = false;
-    uint32_t startedAt = 0;
 
     static Color fade(Color color, uint32_t elapsed) {
         uint32_t half = LIGHT_FADE_PERIOD_MS / 2;

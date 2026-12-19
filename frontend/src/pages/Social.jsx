@@ -1,17 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import QuestPath from "../components/QuestPath/QuestPath";
+import InitialsBubble from "../components/common/InitialsBubble";
 
 const BUBBLE_COLORS = ["#3478e5", "#ed7510", "#17a561", "#7652d9"];
 const MAX_BUBBLES = 4;
-
-function getInitials(name) {
-  return name
-    .split(" ")
-    .map((word) => word[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-}
 
 function getWeeklyText(difference) {
   if (difference > 0) return `${difference} more than last week`;
@@ -38,9 +30,7 @@ function QuestBuddy({ quests: { nextNode, isUnlocked, completeNext }, colleagues
       {buddy ? (
         <>
           <div className="mt-3 flex items-center gap-3">
-            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-(--accent) text-sm font-extrabold text-white">
-              {getInitials(buddy.name)}
-            </span>
+            <InitialsBubble name={buddy.name} className="size-11 bg-(--accent) text-sm" />
             <div>
               <h2 className="text-sm font-extrabold">{buddy.name}</h2>
               <p className="text-[11px] font-medium text-[#68758a]">
@@ -85,8 +75,7 @@ function QuestBuddy({ quests: { nextNode, isUnlocked, completeNext }, colleagues
 function PeopleThisWeek({ people: { people, lastWeekCount } }) {
   if (people.length === 0) return null;
 
-  const bubble =
-    "-ml-1 grid size-7 place-items-center rounded-full border-2 border-white text-[9px] font-extrabold text-white first:ml-0";
+  const bubble = "-ml-1 size-7 border-2 border-white text-[9px] first:ml-0";
   const morePeople = people.length - MAX_BUBBLES;
 
   return (
@@ -94,16 +83,9 @@ function PeopleThisWeek({ people: { people, lastWeekCount } }) {
       <h2 className="text-xs font-extrabold">People you talked to this week</h2>
       <div className="mt-3 flex">
         {people.slice(0, MAX_BUBBLES).map(({ id, name }, index) => (
-          <span
-            key={id}
-            title={name}
-            className={bubble}
-            style={{ backgroundColor: BUBBLE_COLORS[index] }}
-          >
-            {getInitials(name)}
-          </span>
+          <InitialsBubble key={id} name={name} title={name} className={bubble} style={{ backgroundColor: BUBBLE_COLORS[index] }} />
         ))}
-        {morePeople > 0 && <span className={`${bubble} bg-[#9aa4b2]`}>+{morePeople}</span>}
+        {morePeople > 0 && <span className={`${bubble} grid place-items-center rounded-full bg-[#9aa4b2] font-extrabold text-white`}>+{morePeople}</span>}
       </div>
       <p className="mt-2 text-[10px] font-medium text-[#68758a]">
         {people.length} {people.length === 1 ? "colleague" : "colleagues"} ·{" "}
@@ -113,22 +95,21 @@ function PeopleThisWeek({ people: { people, lastWeekCount } }) {
   );
 }
 
-function Social({ quests, backend: { api } }) {
-  const [colleagues, setColleagues] = useState([]);
+function Social({ quests, colleagues, backend: { api } }) {
   const [people, setPeople] = useState(null);
 
-  const loadPeople = useCallback(() => api.get("/me/people").then(setPeople), [api]);
+  const loadPeople = useCallback(() => api.get("/me/people").then(setPeople).catch(() => setPeople(null)), [api]);
 
   useEffect(() => {
-    api.get("/users").then(setColleagues);
     loadPeople();
   }, [api, loadPeople]);
 
   const socialQuests = {
     ...quests,
     async completeNext(colleagueId) {
-      await quests.completeNext(colleagueId);
-      if (colleagueId) loadPeople();
+      const completed = await quests.completeNext(colleagueId);
+      if (completed && colleagueId) loadPeople();
+      return completed;
     },
   };
 

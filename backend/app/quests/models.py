@@ -1,3 +1,5 @@
+"""The shape of the quest paths, quest completion and the quest editor data."""
+
 from typing import Literal
 
 from pydantic import BaseModel, Field

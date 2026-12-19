@@ -11,15 +11,18 @@ export function createApi(getToken) {
         body: body === undefined ? undefined : JSON.stringify(body),
       });
     } catch (error) {
-      throw new Error(`error reaching the backend at ${API_URL}, error: ${error.message}`);
+      throw new Error(`Can't reach the backend at ${API_URL} (${error.message})`);
     }
 
     if (response.status === 204) return null;
 
-    const result = await response.json();
+    // Some server errors return HTML instead of JSON.
+    const result = await response.json().catch(() => null);
     if (!response.ok) {
-      const detail = typeof result?.detail === "string" ? result.detail : `Request failed (${response.status})`;
-      throw new Error(detail);
+      if (typeof result?.detail === "string") throw new Error(result.detail);
+      // FastAPI uses 422 for invalid request fields.
+      if (response.status === 422) throw new Error("Some fields are missing or not valid");
+      throw new Error(`Request failed (${response.status})`);
     }
     return result;
   }

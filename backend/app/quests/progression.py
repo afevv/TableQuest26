@@ -1,3 +1,5 @@
+"""The game rules: XP, levels and which quests a user has done."""
+
 from pymongo import ReturnDocument
 
 PATHS = ("exercise", "social")

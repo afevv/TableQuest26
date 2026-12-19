@@ -2,6 +2,7 @@ import nodeCheck from "../../assets/icons/node-check.svg";
 import nodeLock from "../../assets/icons/node-lock.svg";
 import nodeStar from "../../assets/icons/node-star.svg";
 import nodeTrophy from "../../assets/icons/node-trophy.svg";
+import InitialsBubble from "../common/InitialsBubble";
 
 const OFFSETS = [0, -35, -60, -35, 0];
 
@@ -46,9 +47,7 @@ function QuestNode({ node, index, status, others = [], onSelect }) {
           title={others.map((o) => o.name).join(", ")}
           className="absolute left-1/2 top-0 z-10 ml-4 flex"
         >
-          <span className="grid size-6 place-items-center rounded-full border-2 border-white bg-[#3478e5] text-[9px] font-extrabold text-white">
-            {others[0].name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase()}
-          </span>
+          <InitialsBubble name={others[0].name} className="size-6 border-2 border-white bg-[#3478e5] text-[9px]" />
           {others.length > 1 && (
             <span className="-ml-1 grid size-6 place-items-center rounded-full border-2 border-white bg-[#9aa4b2] text-[9px] font-extrabold text-white">
               +{others.length - 1}

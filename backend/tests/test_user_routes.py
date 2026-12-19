@@ -1,3 +1,5 @@
+"""Tests for reminders, the department race and the exercise path."""
+
 REMINDER = {"time": "09:00", "text": "Take your pill"}
 
 
@@ -11,15 +13,13 @@ def test_reminder_add_edit_delete(client):
     assert client.get("/me").json()["reminders"] == []
 
 
-def test_department_race(client):
+def test_department_race(client, move_desk):
     assert client.put("/me/department", json={"department": "Banana"}).status_code == 400
     user = client.put("/me/department", json={"department": "Engineering"}).json()
     assert user["department"] == "Engineering"
-    client.post("/me/desk/move", json={"direction": "up"})
-    client.post("/me/desk/move", json={"direction": "down"})
+    move_desk(700, 800, 700)
     race = client.get("/race").json()
-    assert race["goalMeters"] == 30
-    assert race["departments"][0] == {"name": "Engineering", "meters": 0.2}
+    assert race["departments"][0] == {"name": "Engineering", "members": 1, "meters": 0.2, "metersPerMember": 0.2}
 
 
 def test_exercise_path(client):

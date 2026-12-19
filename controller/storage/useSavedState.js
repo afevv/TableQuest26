@@ -1,12 +1,10 @@
 import { useEffect, useState } from "react";
 
-export function useSavedState(key, initialValue, clean = (value) => value) {
+export function useSavedState(key, initialValue) {
   const [value, setValue] = useState(() => {
-    const getInitial = () =>
-      typeof initialValue === "function" ? initialValue() : initialValue;
-
     const saved = JSON.parse(localStorage.getItem(key));
-    return saved === null ? getInitial() : clean(saved);
+    if (saved !== null) return saved;
+    return typeof initialValue === "function" ? initialValue() : initialValue;
   });
 
   useEffect(() => {

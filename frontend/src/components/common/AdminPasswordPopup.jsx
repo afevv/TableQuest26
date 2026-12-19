@@ -6,13 +6,12 @@ function AdminPasswordPopup({ backend: { api, setUser }, onClose }) {
 
   async function activate(event) {
     event.preventDefault();
-    const result = await api.post("/admin/login", { password });
-    if (result.detail) {
-      setError("Wrong password");
-      return;
+    try {
+      setUser(await api.post("/admin/login", { password }));
+      onClose();
+    } catch (error) {
+      setError(error.message);
     }
-    setUser(result);
-    onClose();
   }
 
   return (

@@ -1,37 +1,71 @@
+import { useEffect, useRef, useState } from "react"
 import rocket from "../../assets/space/rocket.svg"
-import { formatDistance, getMilestoneProgress } from "../../../../controller/spaceJourney/milestones"
-import { MILESTONE_ICONS } from "../../data/milestones"
+import { formatDistance, getNextStop } from "../../../../controller/spaceJourney/milestones"
+import { MILESTONE_ICONS } from "../../data/milestoneIcons"
 
 function Planet({ id, name }) {
   return <img src={MILESTONE_ICONS[id]} alt={name} className="w-12 h-12" />
 }
 
 function MilestoneBar({ milestones, traveled }) {
-  const progress = getMilestoneProgress(milestones, traveled)
+  const nextStop = getNextStop(milestones, traveled)
+  const percent = nextStop ? (traveled / nextStop.distance) * 100 : 100
+
+  // when the desk moves, show "+10 cm" for a few seconds
+  const [lastMove, setLastMove] = useState(null)
+  const previous = useRef(traveled)
+  useEffect(() => {
+    const moved = traveled - previous.current
+    previous.current = traveled
+    if (moved <= 0) return
+    setLastMove(moved)
+    const timer = setTimeout(() => setLastMove(null), 4000)
+    return () => clearTimeout(timer)
+  }, [traveled])
 
   return (
-    <div className="card bg-[#262626] w-full shadow-md mt-10 rounded-3xl">
-      <div className="card-body">
-        <h2 className="card-title text-2xl md:text-3xl lg:text-4xl text-white font-bold mb-8">Milestone bar</h2>
+    <>
+      <div className="card border border-white/10 bg-black/40 backdrop-blur-sm w-full shadow-md mt-10 rounded-3xl">
+        <div className="card-body">
+          <h2 className="card-title text-2xl md:text-3xl text-white font-bold">Progress</h2>
+          <p className="text-3xl font-bold text-white">
+            {formatDistance(traveled)} travelled
+            {lastMove && <span className="ml-3 text-xl text-green-400">+{formatDistance(lastMove)}</span>}
+          </p>
 
-        <div className="overflow-x-auto">
-          <div className="min-w-640px px-2 pt-4 pb-2">
-            <div className="relative h-4 rounded-full bg-base-300 mb-8">
-              <div
-                className="h-full rounded-full bg-primary transition-[width] duration-700"
-                style={{ width: `${progress}%` }}
+          <div className="flex items-center gap-6">
+            <div className="relative flex-1 py-6">
+              <progress
+                className="progress progress-primary h-4 w-full"
+                value={nextStop ? traveled : 1}
+                max={nextStop ? nextStop.distance : 1}
               />
+              {/* the rocket sits at the end of the blue part */}
               <img
                 src={rocket}
                 alt=""
-                className="absolute top-1/2 w-13.5 h-13.5 -translate-x-1/2 -translate-y-1/2 rotate-90 transition-[left] duration-700"
-                style={{ left: `${progress}%` }}
-                aria-hidden="true"
+                className="absolute top-1/2 w-12 h-12 -translate-x-1/2 -translate-y-1/2 rotate-90"
+                style={{ left: `${percent}%` }}
               />
             </div>
+            {nextStop && <Planet {...nextStop} />}
+          </div>
 
+          <p className="text-white/70">
+            {nextStop
+              ? `Next stop: ${nextStop.name} at ${formatDistance(nextStop.distance)}`
+              : "All stops reached!"}
+          </p>
+        </div>
+      </div>
+
+      <div className="card border border-white/10 bg-black/40 backdrop-blur-sm w-full shadow-md mt-6 rounded-3xl">
+        <div className="card-body">
+          <h2 className="card-title text-2xl md:text-3xl text-white font-bold mb-4">Goals</h2>
+
+          <div className="overflow-x-auto">
             <ol
-              className="grid"
+              className="grid min-w-[640px]"
               style={{ gridTemplateColumns: `repeat(${milestones.length}, minmax(0, 1fr))` }}
             >
               {milestones.map((m) => {
@@ -41,15 +75,7 @@ function MilestoneBar({ milestones, traveled }) {
                     key={m.id}
                     className={`flex flex-col items-center gap-3 text-center ${reached ? "" : "opacity-50"}`}
                   >
-                    <span
-                      className={`w-5 h-5 rounded-full ring-4 ${
-                        reached ? "bg-primary ring-primary/30" : "bg-base-300 ring-base-300/50"
-                      }`}
-                    />
-
-                    <div className="h-12 flex items-center justify-center">
-                      <Planet {...m} />
-                    </div>
+                    <Planet {...m} />
                     <span className="font-bold text-white text-sm md:text-base lg:text-lg">{formatDistance(m.distance)}</span>
                     <span className="text-sm md:text-base lg:text-lg text-white">{m.name}</span>
                   </li>
@@ -59,7 +85,7 @@ function MilestoneBar({ milestones, traveled }) {
           </div>
         </div>
       </div>
-    </div>
+    </>
   )
 }
 

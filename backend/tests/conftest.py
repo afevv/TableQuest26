@@ -1,3 +1,5 @@
+"""Test setup: a fake in-memory database with one user, a few quests and the game settings."""
+
 import os
 
 os.environ.setdefault("MONGO_URI", "mongodb://test")
@@ -9,7 +11,7 @@ from fastapi.testclient import TestClient
 
 from app.common import hash_password
 from app.db import get_db
-from app.Users.auth import get_clerk_id, new_user
+from app.users.auth import get_clerk_id, new_user
 from app.main import app
 
 CLERK_ID = "user_test123"
@@ -32,8 +34,6 @@ GAME_CONFIG = {
         },
     },
     "departments": ["Finance", "HR", "Engineering", "Logistics"],
-    "race": {"goalMeters": 30},
-    "desk": {"metersPerStep": 0.1},
     "settings": {
         "alertMode": {"default": "both"},
         "steadyLight": {"default": True},
@@ -49,6 +49,7 @@ GAME_CONFIG = {
 }
 
 
+# Fake MongoDB
 class FakeCursor:
     def __init__(self, cursor):
         self.cursor = cursor
@@ -89,6 +90,7 @@ class FakeDatabase:
         return FakeCollection(self.db[name])
 
 
+# Test data
 def make_quest(quest_id, order, kind="exercise", path="exercise"):
     return {"_id": quest_id, "path": path, "kind": kind, "label": quest_id,
             "xpReward": 25, "order": order, "active": True,
@@ -110,3 +112,24 @@ def client():
     app.dependency_overrides[get_clerk_id] = lambda: CLERK_ID
     yield TestClient(app)
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def move_desk(client, monkeypatch):
+    """Moves the test user's desk through the given heights in mm, like the website does."""
+    def move(*heights):
+        positions = iter(heights)
+
+        class FakeDeskService:
+            async def list_desks(self):
+                return ["desk-1"]
+
+            async def get_desk(self, desk_id):
+                return {"state": {"position_mm": next(positions)}}
+
+        monkeypatch.setattr("app.desk.router.get_desk_service", lambda: FakeDeskService())
+        client.put("/me/desk-assignment", json={"deskId": "desk-1"})
+        for _ in heights:
+            client.get("/me/desk")
+
+    return move

@@ -24,6 +24,9 @@ static ReminderAlert reminder;
 static UsbLink usb;
 static WelcomeAlert welcome(buzzer, settings);
 
+// All alerts, in the order they get the screen when several are showing.
+static Alert* alerts[] = {&welcome, &reminder, &quest, &water};
+
 static void handleMessage(const char* json) {
     if (strstr(json, "\"type\":\"settings\"")) {
         settings.readFrom(json);
@@ -48,22 +51,23 @@ int main() {
         while (const char* json = usb.receive()) handleMessage(json);
 
         if (button.wasPressed()) {
-            quest.stop();
-            water.stop();
-            reminder.stop();
-            welcome.stop();
+            for (Alert* alert : alerts) alert->stop();
         }
 
+        // Update quest before welcome; quest.update() silences the idle buzzer.
         quest.update();
         reminder.update();
         water.update();
         welcome.update();
 
+        // Draw the first active alert.
         oled.clear();
-        if (welcome.isShowing()) welcome.draw(oled);
-        else if (reminder.isShowing()) reminder.draw(oled);
-        else if (quest.isShowing()) quest.draw(oled);
-        else if (water.isShowing()) water.draw(oled);
+        for (Alert* alert : alerts) {
+            if (alert->isShowing()) {
+                alert->draw(oled);
+                break;
+            }
+        }
         oled.show();
 
         sleep_ms(LOOP_MS);

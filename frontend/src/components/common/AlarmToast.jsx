@@ -1,8 +1,7 @@
 import { useEffect } from "react";
 import { Link } from "react-router";
-import { PATH_THEMES } from "../data/pathThemes";
+import { PATH_THEMES } from "../../data/pathThemes";
 
-// The message shown on any page when a quest alarm rings.
 function AlarmToast({ quests: { data, alarm }, seconds }) {
   const { silence } = alarm;
 

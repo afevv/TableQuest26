@@ -1,7 +1,7 @@
 import { useState } from "react";
-import nodeTrophy from "../assets/icons/node-trophy.svg";
+import nodeTrophy from "../../assets/icons/node-trophy.svg";
 
-function PlayerLevelHud({ progress: { level, xp, needed }, levels, trophies = [], onAddXp }) {
+function PlayerLevelHud({ progress: { level, xp, needed }, levels, trophies = [] }) {
   const [firstLevel] = useState(level);
   const hasLeveledUp = level > firstLevel;
 
@@ -24,27 +24,16 @@ function PlayerLevelHud({ progress: { level, xp, needed }, levels, trophies = []
         {level}
       </div>
       <div className="min-w-0 flex-1">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <p className="text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#718096]">
-              Level {level}
-            </p>
-            <h2 className="text-xs font-bold leading-tight">
-              {levels[level - 1] ?? `Level ${level} Adventurer`}
-            </h2>
-            <p className="mt-1 text-[10px] text-[#718096]">
-              {needed - xp} XP to level {level + 1}
-            </p>
-          </div>
-          {onAddXp && (
-            <button
-              type="button"
-              onClick={onAddXp}
-              className="shrink-0 rounded-lg bg-(--accent-soft) px-2.5 py-1.5 text-[11px] font-bold text-(--accent-dark) transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-(--accent)"
-            >
-              + Add XP
-            </button>
-          )}
+        <div>
+          <p className="text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#718096]">
+            Level {level}
+          </p>
+          <h2 className="text-xs font-bold leading-tight">
+            {levels[level - 1] ?? `Level ${level} Adventurer`}
+          </h2>
+          <p className="mt-1 text-[10px] text-[#718096]">
+            {needed - xp} XP to level {level + 1}
+          </p>
         </div>
         <progress
           aria-label="XP to next level"

@@ -1,3 +1,5 @@
+"""Routes for the quest paths, completing quests, quest buddies and the admin quest editor."""
+
 from datetime import timedelta
 
 from bson import ObjectId
@@ -21,11 +23,12 @@ from app.quests.models import (
     QuestPath,
 )
 from app.quests.progression import active_quests, add_xp, completed_ids, get_game_config
-from app.Users.auth import Admin, CurrentUser
+from app.users.auth import Admin, CurrentUser
 
 router = APIRouter(tags=["quests"])
 
 
+# Helpers
 async def verify_desk_quest(quest: dict, user: dict, details: CompleteRequest) -> None:
     required_drop = quest.get("deskPositionDropMm")
     if required_drop is None:
@@ -69,6 +72,7 @@ async def find_quest(db, quest_id: str) -> dict:
     return quest
 
 
+# Quest paths
 @router.get("/paths/{path}", response_model=QuestPath)
 async def get_path(path: PathKind, db: Database):
     config = await get_game_config(db)
@@ -82,6 +86,7 @@ async def get_path(path: PathKind, db: Database):
     }
 
 
+# Admin quest editor
 @router.get("/admin/quests/{path}", response_model=list[AdminUnit])
 async def list_all_quests(path: PathKind, admin: Admin, db: Database):
     return await admin_units(db, path)
@@ -162,6 +167,7 @@ async def set_levels(path: PathKind, levels: LevelsUpdate, admin: Admin, db: Dat
     return levels
 
 
+# Completing quests and quest buddies
 @router.post("/me/quests/{quest_id}/complete", response_model=PathProgress)
 async def complete_quest(quest_id: str, details: CompleteRequest, user: CurrentUser,
                          db: Database):

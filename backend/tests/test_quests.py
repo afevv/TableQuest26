@@ -1,3 +1,5 @@
+"""Tests for completing quests: XP per path, unknown quests and doing a quest twice."""
+
 def test_exercise_and_social_xp_are_counted_separately(client):
     exercise = client.post("/me/quests/table-lat-stretch/complete", json={}).json()
     social = client.post("/me/quests/say-hello/complete", json={}).json()

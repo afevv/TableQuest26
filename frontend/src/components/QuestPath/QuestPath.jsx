@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { PATH_THEMES } from "../../data/pathThemes";
-import PlayerLevelHud from "../PlayerLevelHud";
+import PlayerLevelHud from "../common/PlayerLevelHud";
 import Mascot from "./Mascot";
 import QuestBanner from "./QuestBanner";
 import QuestGuide from "./QuestGuide";
@@ -12,7 +12,6 @@ const NODE_HEIGHT = 94;
 const HEADING_HEIGHT = 48;
 const COLUMNS = "grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]";
 
-// Draws any path (exercise or social). Children appear in a side column.
 function QuestPath({ quests, colleagues, children }) {
   const { data, nodes, nextNode, isUnlocked, completedIds } = quests;
   const { theme, mascot } = PATH_THEMES[data.kind];
@@ -53,7 +52,6 @@ function QuestPath({ quests, colleagues, children }) {
             trophies={nodes
               .filter((node) => node.kind === "trophy")
               .map((node) => ({ ...node, earned: completedIds.includes(node.id) }))}
-            onAddXp={quests.isAdmin ? quests.addTestXp : undefined}
           />
         </header>
 

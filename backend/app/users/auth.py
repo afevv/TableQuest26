@@ -1,3 +1,5 @@
+"""Checks the Clerk login token, finds the logged-in user and checks for admins."""
+
 from typing import Annotated
 
 import jwt
@@ -27,7 +29,7 @@ def new_user(clerk_id: str, name: str | None, avatar_url: str | None, config: di
             "exercise": {"totalXp": 0},
             "social": {"totalXp": 0},
         },
-        "desk": {"level": 0, "lastMovement": None, "traveled": 0},
+        "desk": {"traveled": 0},
         "deskId": settings.desk_id,
         "reminders": [],
         "createdAt": now(),

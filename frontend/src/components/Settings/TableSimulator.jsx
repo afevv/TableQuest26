@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import ErrorMessage from "../common/ErrorMessage";
 import SettingsCard from "./SettingsCard";
 
 const FALLBACK_LIMITS = { minPositionMm: 680, maxPositionMm: 1320 };
@@ -48,13 +49,14 @@ function TableSimulator({ backend: { api } }) {
     Math.min(100, ((position - limits.minPositionMm) / (limits.maxPositionMm - limits.minPositionMm)) * 100),
   );
 
-  async function setPosition(positionMm) {
+  // Sends one command to the desk, shows the message and reloads the desk
+  async function sendDeskCommand(url, body, doneMessage) {
     setBusy(true);
     setMessage("");
     setError("");
     try {
-      await api.put("/me/desk/position", { positionMm });
-      setMessage(`Moving to ${positionMm} mm`);
+      await api.put(url, body);
+      setMessage(doneMessage);
       await loadDesk();
     } catch (requestError) {
       setError(requestError.message);
@@ -63,35 +65,12 @@ function TableSimulator({ backend: { api } }) {
     }
   }
 
-  async function setAntiCollision(enabled) {
-    setBusy(true);
-    setMessage("");
-    setError("");
-    try {
-      await api.put("/me/desk/anti-collision", { enabled });
-      setMessage(`Anti-collision ${enabled ? "turned on" : "turned off"}`);
-      await loadDesk();
-    } catch (requestError) {
-      setError(requestError.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function setControlMode(mode) {
-    setBusy(true);
-    setMessage("");
-    setError("");
-    try {
-      await api.put("/me/desk/control-mode", { mode });
-      setMessage(`Desk set to ${mode} mode`);
-      await loadDesk();
-    } catch (requestError) {
-      setError(requestError.message);
-    } finally {
-      setBusy(false);
-    }
-  }
+  const setPosition = (positionMm) =>
+    sendDeskCommand("/me/desk/position", { positionMm }, `Moving to ${positionMm} mm`);
+  const setAntiCollision = (enabled) =>
+    sendDeskCommand("/me/desk/anti-collision", { enabled }, `Anti-collision ${enabled ? "turned on" : "turned off"}`);
+  const setControlMode = (mode) =>
+    sendDeskCommand("/me/desk/control-mode", { mode }, `Desk set to ${mode} mode`);
 
   async function assignDesk() {
     if (!selectedDeskId) return;
@@ -131,13 +110,13 @@ function TableSimulator({ backend: { api } }) {
           type="button"
           onClick={assignDesk}
           disabled={busy || !selectedDeskId}
-          className="rounded-xl bg-[#2d6fd6] px-4 py-3 text-sm font-black text-white shadow-[0_3px_0_#1e4fa3] hover:bg-[#235fb8] disabled:cursor-not-allowed disabled:opacity-40"
+          className="blue-button px-4 py-3 text-sm"
         >
           Assign
         </button>
       </div>
 
-      {error && <p className="mt-3 rounded-xl bg-red-500/15 px-3 py-2 text-sm text-red-300">{error}</p>}
+      <ErrorMessage className="mt-3">{error}</ErrorMessage>
 
       <div className="mt-4 grid grid-cols-2 gap-3">
         <div className="rounded-xl bg-[#171717] px-3 py-3">
@@ -185,7 +164,7 @@ function TableSimulator({ backend: { api } }) {
           type="button"
           disabled={busy || targetPosition < limits.minPositionMm || targetPosition > limits.maxPositionMm}
           onClick={() => setPosition(targetPosition)}
-          className="mt-3 w-full rounded-xl bg-[#2d6fd6] px-4 py-3 text-sm font-black text-white shadow-[0_3px_0_#1e4fa3] hover:bg-[#235fb8] disabled:cursor-not-allowed disabled:opacity-40"
+          className="blue-button mt-3 w-full px-4 py-3 text-sm"
         >
           Move to selected height
         </button>

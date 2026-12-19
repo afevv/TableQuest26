@@ -1,3 +1,5 @@
+"""Small helpers shared by the routes: JSON conversion, password hashing, the current time and the user response."""
+
 import hashlib
 from datetime import datetime
 from zoneinfo import ZoneInfo

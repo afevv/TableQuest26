@@ -1,3 +1,6 @@
+"""Talks to the desk API (the simulator or a real LINAK desk), records desk movement
+and works out the department race."""
+
 from typing import Any
 
 import httpx
@@ -12,34 +15,61 @@ class DeskServiceError(Exception):
         self.detail = detail
 
 
-async def record_simulator_movement(db, user: dict, desk_id: str, position_mm: float) -> None:
+# Desk movement and the department race
+async def record_simulator_movement(db, user: dict, desk_id: str, position_mm: float) -> float:
     previous_desk_id = user.get("simulatorDeskId")
     previous_position = user.get("simulatorPositionMm")
 
+    meters = 0
     if previous_desk_id == desk_id and previous_position is not None:
         meters = round(abs(position_mm - previous_position) / 1000, 3)
-        if meters > 0 and user.get("department"):
-            await db.deskMoves.insert_one({
-                "userId": user["_id"],
-                "department": user["department"],
-                "deskId": desk_id,
-                "meters": meters,
-                "day": now().date().isoformat(),
-                "recordedAt": now(),
-                "source": "simulator",
-            })
+
+    if meters > 0 and user.get("department"):
+        await db.deskMoves.insert_one({
+            "userId": user["_id"],
+            "department": user["department"],
+            "deskId": desk_id,
+            "meters": meters,
+            "day": now().date().isoformat(),
+            "recordedAt": now(),
+            "source": "simulator",
+        })
 
     await db.users.update_one(
         {"_id": user["_id"]},
-        {"$set": {"simulatorDeskId": desk_id, "simulatorPositionMm": position_mm}},
+        {
+            "$set": {"simulatorDeskId": desk_id, "simulatorPositionMm": position_mm},
+            "$inc": {"desk.traveled": meters},
+        },
     )
+    return meters
 
 
+async def department_race(db, departments: list[str]) -> list[dict]:
+    """Meters moved this month per department, ranked by meters per member
+    so big departments don't always win."""
+    month_start = now().date().replace(day=1).isoformat()
+    moves = await db.deskMoves.find({"day": {"$gte": month_start}}).to_list()
+    users = await db.users.find({"department": {"$ne": None}}).to_list()
+
+    scores = []
+    for name in departments:
+        members = len([user for user in users if user["department"] == name])
+        meters = sum(move["meters"] for move in moves if move["department"] == name)
+        scores.append({
+            "name": name,
+            "members": members,
+            "meters": round(meters, 3),
+            "metersPerMember": round(meters / members, 3) if members else 0,
+        })
+    scores.sort(key=lambda score: score["metersPerMember"], reverse=True)
+    return scores
+
+
+# Desk API client
 class DeskService:
     def __init__(self):
         settings = get_settings()
-        if settings.desk_provider not in {"simulator", "linak"}:
-            raise DeskServiceError(500, "Unsupported desk provider")
         if not settings.desk_api_key:
             raise DeskServiceError(503, "Desk API key is not configured")
         self.base_url = settings.desk_api_url.rstrip("/")

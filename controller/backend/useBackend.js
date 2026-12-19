@@ -9,26 +9,47 @@ export function useBackend() {
   const [config, setConfig] = useState(null);
   const [user, setUser] = useState(null);
   const [paths, setPaths] = useState(null);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     if (!isSignedIn || !clerkUser) return;
-    api.get("/config").then(setConfig);
-    Promise.all([api.get("/paths/exercise"), api.get("/paths/social")]).then(
-      ([exercise, social]) => setPaths({ exercise, social })
-    );
+    const showError = (requestError) => setError(requestError.message);
+    api.get("/config").then(setConfig).catch(showError);
+    Promise.all([api.get("/paths/exercise"), api.get("/paths/social")])
+      .then(([exercise, social]) => setPaths({ exercise, social }))
+      .catch(showError);
     api
       .post("/login", {
         name: clerkUser.fullName || clerkUser.username,
         avatarUrl: clerkUser.imageUrl,
       })
-      .then(setUser);
+      .then(setUser)
+      .catch(showError);
   }, [isSignedIn, clerkUser, api]);
+
+  const hasUser = Boolean(user);
+
+  // check the desk height every 3 seconds so space journey sees the movement
+  useEffect(() => {
+    if (!hasUser) return;
+    const timer = setInterval(async () => {
+      const result = await api.get("/me/desk").catch(() => null);
+      if (result?.traveled === undefined) return;
+      setUser((current) => ({ ...current, desk: { ...current.desk, traveled: result.traveled } }));
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [hasUser, api]);
 
   const adminMode = user?.role === "admin" && user?.adminMode === true;
 
-  function setAdminMode(newAdminMode) {
+  // Flips the switch straight away, and back again if the backend did not save it
+  async function setAdminMode(newAdminMode) {
     setUser((current) => ({ ...current, adminMode: newAdminMode }));
-    api.put("/me/admin-mode", { adminMode: newAdminMode });
+    try {
+      await api.put("/me/admin-mode", { adminMode: newAdminMode });
+    } catch {
+      setUser((current) => ({ ...current, adminMode: !newAdminMode }));
+    }
   }
 
   async function reloadPath(kind) {
@@ -52,5 +73,6 @@ export function useBackend() {
     adminMode,
     setAdminMode,
     isLoading: !config || !user || !paths,
+    error,
   };
 }
