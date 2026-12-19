@@ -16,7 +16,7 @@ export function createApi(getToken) {
 
     if (response.status === 204) return null;
 
-    // Some server errors return HTML instead of JSON.
+    // Some server errors return HTML instead of JSON..
     const result = await response.json().catch(() => null);
     if (!response.ok) {
       if (typeof result?.detail === "string") throw new Error(result.detail);
