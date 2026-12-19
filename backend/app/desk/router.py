@@ -101,6 +101,7 @@ async def get_race(user: CurrentUser, db: Database):
         members.sort(key=lambda member: member["meters"], reverse=True)
 
     return {
+        "goalMeters": config.get("race", {}).get("goalMeters"),
         "departments": await department_race(db, config["departments"]),
         "members": members,
     }

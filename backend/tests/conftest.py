@@ -34,6 +34,7 @@ GAME_CONFIG = {
         },
     },
     "departments": ["Finance", "HR", "Engineering", "Logistics"],
+    "race": {"goalMeters": 30},
     "settings": {
         "alertMode": {"default": "both"},
         "steadyLight": {"default": True},

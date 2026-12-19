@@ -39,5 +39,6 @@ class MemberScore(BaseModel):
 
 
 class Race(BaseModel):
+    goalMeters: float | None = None
     departments: list[DepartmentScore]
     members: list[MemberScore]

@@ -19,6 +19,7 @@ def test_department_race(client, move_desk):
     assert user["department"] == "Engineering"
     move_desk(700, 800, 700)
     race = client.get("/race").json()
+    assert race["goalMeters"] == 30
     assert race["departments"][0] == {"name": "Engineering", "members": 1, "meters": 0.2, "metersPerMember": 0.2}
 
 
