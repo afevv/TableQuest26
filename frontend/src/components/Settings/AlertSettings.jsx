@@ -1,34 +1,35 @@
-import ToggleSwitch from "../ToggleSwitch";
+import bothIcon from "../../assets/icons/alert-both.svg";
+import lightIcon from "../../assets/icons/alert-light.svg";
+import soundIcon from "../../assets/icons/alert-sound.svg";
+import ToggleSwitch from "../common/ToggleSwitch";
 import Counter from "./Counter";
 import SettingsCard from "./SettingsCard";
 
 const ALERT_MODES = [
   {
-    // Sound only: activate the Pico buzzer for each scheduled quest alert.
+    // The Pico only beeps.
     mode: "sound",
     title: "Sound only",
     subtitle: "For people who can’t watch the LED",
-    iconPath: "M11 5 6 9H3v6h3l5 4V5ZM15 9a5 5 0 010 6M17.5 6.5a9 9 0 010 11",
+    icon: soundIcon,
   },
   {
-    // Light only: activate the Pico LED; obey the steadyLight preference below.
+    // The Pico only lights up, steady or pulsing (see "steadyLight" below).
     mode: "light",
     title: "Light only",
     subtitle: "For hearing loss or quiet offices",
-    iconPath:
-      "M9 18h6M10 21h4M8.5 14.5a7 7 0 117 0c-.8.6-1.2 1.4-1.3 2.5h-4.4c-.1-1.1-.5-1.9-1.3-2.5Z",
+    icon: lightIcon,
   },
   {
-    // Both: activate the buzzer and LED together for the same alert.
+    // The Pico beeps and lights up.
     mode: "both",
     title: "Both",
     subtitle: "Sound and light together",
-    iconPath:
-      "M12 3v2M12 19v2M3 12h2M19 12h2M5.64 5.64l1.42 1.42M16.94 16.94l1.42 1.42M18.36 5.64l-1.42 1.42M7.06 16.94l-1.42 1.42M15 12a3 3 0 11-6 0 3 3 0 016 0Z",
+    icon: bothIcon,
   },
 ];
 
-function AlertModeCard({ mode, title, subtitle, iconPath, isSelected, onSelect }) {
+function AlertModeCard({ mode, title, subtitle, icon, isSelected, onSelect }) {
   return (
     <button
       type="button"
@@ -41,13 +42,12 @@ function AlertModeCard({ mode, title, subtitle, iconPath, isSelected, onSelect }
           : "border-neutral-700 bg-[#171717] shadow-[0_4px_0_#404040] hover:border-neutral-500"
       }`}
     >
-      <svg
+      {/* the icon is used as a mask, so it takes the text color */}
+      <span
         aria-hidden="true"
-        viewBox="0 0 24 24"
-        className={`mb-2 size-7 fill-none stroke-current stroke-[2] ${isSelected ? "text-[#2d6fd6]" : "text-neutral-400"}`}
-      >
-        <path d={iconPath} strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
+        className={`mb-2 size-7 bg-current mask-contain mask-center mask-no-repeat ${isSelected ? "text-[#2d6fd6]" : "text-neutral-400"}`}
+        style={{ maskImage: `url("${icon}")` }}
+      />
       <span className="text-[16px] font-black">{title}</span>
       <span className="mt-1 text-[13px] leading-relaxed text-neutral-400">{subtitle}</span>
     </button>

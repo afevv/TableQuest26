@@ -32,7 +32,7 @@ class SeatedUser(UserBehavior):
 
     def simulate(self, time_delta_s):
         if self.desk.state["position_mm"] > self.preferred_position:
-            logger.info(f"SeatedUser adjusting desk {self.desk.desk_id} to seated position {self.preferred_position}.")
+            logger.debug(f"Seated user adjusting {self.desk.desk_id} to {self.preferred_position} mm")
             self.desk.set_target_position(self.preferred_position)
 
 class StandingUser(UserBehavior):
@@ -46,7 +46,7 @@ class StandingUser(UserBehavior):
 
     def simulate(self, time_delta_s):
         if self.desk.state["position_mm"] < self.preferred_position:
-            logger.info(f"StandingUser adjusting desk {self.desk.desk_id} to standing position {self.preferred_position}.")
+            logger.debug(f"Standing user adjusting {self.desk.desk_id} to {self.preferred_position} mm")
             self.desk.set_target_position(self.preferred_position)
 
 class ActiveUser(UserBehavior):
@@ -75,5 +75,5 @@ class ActiveUser(UserBehavior):
             self.next_position = (
                 self.standing_position if self.desk.state["position_mm"] <= self.seated_position else self.seated_position
             )
-            logger.info(f"ActiveUser adjusting desk {self.desk.desk_id} to {'standing' if self.next_position == self.standing_position else 'seated'} position {self.next_position}.")
+            logger.debug(f"Active user adjusting {self.desk.desk_id} to {self.next_position} mm")
             self.desk.set_target_position(self.next_position)

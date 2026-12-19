@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { formatDistance } from "../../../../controller/spaceJourney/milestones"
-import { MILESTONE_ICONS } from "../../data/milestones"
+import { MILESTONE_ICONS } from "../../data/milestoneIcons"
+import ErrorMessage from "../common/ErrorMessage"
 
 function MilestoneAdmin({ backend: { api, config, setConfig } }) {
   const { milestones } = config
@@ -8,28 +9,37 @@ function MilestoneAdmin({ backend: { api, config, setConfig } }) {
   const [icon, setIcon] = useState("")
   const [name, setName] = useState("")
   const [distance, setDistance] = useState("")
-  const [fact, setFact] = useState("")
+  const [error, setError] = useState("")
   const selected = icon || unused[0]
 
-  function setMilestones(newMilestones) {
-    setConfig((current) => ({ ...current, milestones: newMilestones }))
+  // Sends one change and saves the stops the backend sends back
+  async function changeMilestones(request) {
+    try {
+      const milestones = await request
+      setConfig((current) => ({ ...current, milestones }))
+      setError("")
+      return true
+    } catch (requestError) {
+      setError(requestError.message)
+      return false
+    }
   }
 
   async function addMilestone(event) {
     event.preventDefault()
-    setMilestones(await api.post("/admin/milestones", { id: selected, name, distance: Number(distance), fact }))
-    setIcon("")
-    setName("")
-    setDistance("")
-    setFact("")
+    if (await changeMilestones(api.post("/admin/milestones", { id: selected, name, distance: Number(distance) }))) {
+      setIcon("")
+      setName("")
+      setDistance("")
+    }
   }
 
-  async function deleteMilestone(id) {
-    setMilestones(await api.delete(`/admin/milestones/${id}`))
+  function deleteMilestone(id) {
+    changeMilestones(api.delete(`/admin/milestones/${id}`))
   }
 
   return (
-    <div className="card bg-[#262626] w-full shadow-md mt-10 rounded-3xl">
+    <div className="card border border-white/10 bg-black/40 backdrop-blur-sm w-full shadow-md mt-10 rounded-3xl">
       <div className="card-body">
         <h2 className="card-title text-2xl md:text-3xl text-white font-bold mb-4">Edit stops</h2>
 
@@ -80,16 +90,10 @@ function MilestoneAdmin({ backend: { api, config, setConfig } }) {
               onChange={(e) => setDistance(e.target.value)}
               required
             />
-            <input
-              className="input input-sm min-w-64 flex-1 bg-[#171717]"
-              placeholder="Science fact (the reward)"
-              value={fact}
-              onChange={(e) => setFact(e.target.value)}
-              required
-            />
             <button type="submit" className="btn btn-sm btn-primary">Add stop</button>
           </form>
         )}
+        <ErrorMessage className="mt-4">{error}</ErrorMessage>
       </div>
     </div>
   )

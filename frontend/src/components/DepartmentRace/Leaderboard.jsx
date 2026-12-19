@@ -1,7 +1,8 @@
-
 import { formatDistance } from "../../../../controller/spaceJourney/milestones"
 
-function Leaderboard({ title, goal, rows, myId }) {
+function Leaderboard({ title, goal, rows, myId, perMember = false }) {
+  const valueOf = (row) => (perMember ? row.metersPerMember : row.meters)
+  const max = goal ?? Math.max(...rows.map(valueOf), 1)
 
   return (
     <div className="card bg-[#262626] mt-10 rounded-3xl">
@@ -18,10 +19,10 @@ function Leaderboard({ title, goal, rows, myId }) {
               <li key={id} className={`rounded-2xl p-3 ${isMe ? "bg-[#16a34a]/20" : ""}`}>
                 <div className="flex justify-between text-lg font-bold text-white">
                   <span>{index + 1}. {row.name}</span>
-                  <span>{formatDistance(row.meters)}</span>
+                  <span>{formatDistance(valueOf(row))}{perMember && " per member"}</span>
                 </div>
 
-                <progress className="progress progress-success w-full" value={row.meters} max={goal} />
+                <progress className="progress progress-success w-full" value={valueOf(row)} max={max} />
                 
               </li>
             )

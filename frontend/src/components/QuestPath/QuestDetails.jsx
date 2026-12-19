@@ -1,4 +1,3 @@
-// The top part shared by the quest popup and the guide.
 function QuestDetails({ node, title, titleId, onClose }) {
   return (
     <>

@@ -1,24 +1,24 @@
 import AppTour from "../components/Help/AppTour";
 import Faq from "../components/Help/Faq";
 import GettingStarted from "../components/Help/GettingStarted";
-import HelpHeader from "../components/Help/HelpHeader";
 import Team from "../components/Help/Team";
-import Sidebar from "../components/Sidebar";
+import PageHeader from "../components/common/PageHeader";
+import PageLayout from "../components/common/PageLayout";
+import helpMascot from "../assets/illustrations/mascot-help.svg";
 
 function Help({ backend }) {
   return (
-    <div className="flex min-h-screen">
-      <Sidebar backend={backend} />
-      <section className="min-h-screen min-w-0 flex-1 bg-[#171717] px-8 py-4 text-white">
-        <div className="mx-auto max-w-[1200px] space-y-5 pb-10">
-          <HelpHeader />
-          <GettingStarted />
-          <AppTour />
-          <Faq />
-          <Team />
-        </div>
-      </section>
-    </div>
+    <PageLayout backend={backend} className="bg-[#171717] px-8 py-4">
+      <div className="mx-auto max-w-[1200px] space-y-5 pb-10">
+        <PageHeader title="HELP" subtitle="How to set up TableQuest and what each tab does">
+          <img src={helpMascot} alt="" className="hidden w-24 lg:block" />
+        </PageHeader>
+        <GettingStarted />
+        <AppTour />
+        <Faq />
+        <Team />
+      </div>
+    </PageLayout>
   );
 }
 

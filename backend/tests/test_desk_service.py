@@ -1,3 +1,5 @@
+"""Tests for the desk service: reading desks, bad keys, unknown desks and heights out of range."""
+
 import asyncio
 from types import SimpleNamespace
 
@@ -31,7 +33,6 @@ class FakeClient:
 
 def settings(**changes):
     values = {
-        "desk_provider": "simulator",
         "desk_api_url": "http://simulator",
         "desk_api_key": "valid-key",
         "desk_timeout_seconds": 1.0,
@@ -91,9 +92,9 @@ def test_service_rejects_unknown_desk_and_invalid_position(monkeypatch):
         asyncio.run(service.DeskService().set_position("desk-1", 500))
 
 
-def test_provider_must_be_supported(monkeypatch):
-    monkeypatch.setattr(service, "get_settings", lambda: settings(desk_provider="unknown"))
-    with pytest.raises(service.DeskServiceError, match="Unsupported"):
+def test_api_key_is_required(monkeypatch):
+    monkeypatch.setattr(service, "get_settings", lambda: settings(desk_api_key=""))
+    with pytest.raises(service.DeskServiceError, match="API key"):
         service.DeskService()
 
 

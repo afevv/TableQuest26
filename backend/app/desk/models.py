@@ -1,16 +1,12 @@
+"""The shape of the desk requests and the department race data."""
+
 from typing import Literal
 
 from pydantic import BaseModel, Field
 
 
 class Desk(BaseModel):
-    level: int
-    lastMovement: Literal["up", "down"] | None
     traveled: float
-
-
-class MoveRequest(BaseModel):
-    direction: Literal["up", "down"]
 
 
 class DeskAssignment(BaseModel):
@@ -21,9 +17,19 @@ class DeskPositionRequest(BaseModel):
     positionMm: int = Field(ge=0)
 
 
+class DeskAntiCollisionRequest(BaseModel):
+    enabled: bool
+
+
+class DeskControlModeRequest(BaseModel):
+    mode: Literal["manual", "simulated"]
+
+
 class DepartmentScore(BaseModel):
     name: str
+    members: int
     meters: float
+    metersPerMember: float
 
 
 class MemberScore(BaseModel):
@@ -33,6 +39,6 @@ class MemberScore(BaseModel):
 
 
 class Race(BaseModel):
-    goalMeters: float
+    goalMeters: float | None = None
     departments: list[DepartmentScore]
     members: list[MemberScore]

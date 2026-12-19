@@ -1,10 +1,19 @@
+import { useState } from "react";
+import chevronDown from "../../assets/icons/chevron-down.svg";
+import ErrorMessage from "../common/ErrorMessage";
 import SettingsCard from "./SettingsCard";
 
 function DepartmentSettings({ backend: { api, config, user, setUser } }) {
   const department = user.department ?? "";
+  const [error, setError] = useState("");
 
   async function setDepartment(name) {
-    setUser(await api.put("/me/department", { department: name || null }));
+    try {
+      setUser(await api.put("/me/department", { department: name || null }));
+      setError("");
+    } catch (requestError) {
+      setError(requestError.message);
+    }
   }
 
   return (
@@ -24,13 +33,7 @@ function DepartmentSettings({ backend: { api, config, user, setUser } }) {
               </option>
             ))}
           </select>
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            className="pointer-events-none absolute right-4 top-1/2 size-5 -translate-y-1/2 fill-none stroke-[#2d6fd6] stroke-[2.5]"
-          >
-            <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <img src={chevronDown} alt="" className="pointer-events-none absolute right-4 top-1/2 size-5 -translate-y-1/2" />
         </div>
       </label>
       <p className="mt-2 text-[13px] text-neutral-400">
@@ -38,6 +41,7 @@ function DepartmentSettings({ backend: { api, config, user, setUser } }) {
           ? `You are racing for ${department}.`
           : "Choose a department to take part in the Department Race."}
       </p>
+      <ErrorMessage className="mt-3">{error}</ErrorMessage>
     </SettingsCard>
   );
 }

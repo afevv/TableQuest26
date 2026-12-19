@@ -28,6 +28,7 @@ jobs:
           node-version: "22"
       - run: npm ci
       - run: npm test
+      - run: npm run build
 
   pico:
     runs-on: ubuntu-latest
@@ -36,5 +37,5 @@ jobs:
         working-directory: Pico
     steps:
       - uses: actions/checkout@v4
-      - run: g++ -std=c++17 -I tests/fake -o pico_tests tests/test_pico.cpp
+      - run: g++ -std=c++17 -I tests/fake -I . -I alerts -I drivers -o pico_tests tests/test_pico.cpp
       - run: ./pico_tests

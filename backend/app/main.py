@@ -1,3 +1,5 @@
+"""Starts the FastAPI server, adds all the routes and the /health check."""
+
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI
@@ -6,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import get_settings
 from app.db import close_client, get_db
 from app.desk.router import router as desk_router
-from app.Users.router import router as gateway_router
+from app.users.router import router as users_router
 from app.quests.router import router as quests_router
 
 
@@ -33,6 +35,6 @@ async def health(db=Depends(get_db)):
     return {"status": "ok", "database": "connected"}
 
 
-app.include_router(gateway_router)
+app.include_router(users_router)
 app.include_router(quests_router)
 app.include_router(desk_router)

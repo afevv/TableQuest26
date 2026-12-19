@@ -1,8 +1,14 @@
+"""Tests for new users, XP and levels, the admin password, desk distance, the report, the quest editor and input checks."""
+
+import asyncio
+
 from bson import ObjectId
 
+from app.db import get_db
 from app.main import app
 from app.quests.progression import level_from_xp
-from app.Users.auth import get_clerk_id
+from app.users.auth import get_clerk_id
+from app.users.router import build_report
 from tests.conftest import ADMIN_PASSWORD
 
 
@@ -13,7 +19,7 @@ def test_new_user_gets_factory_values(client):
     assert user["role"] == "user"
     assert user["settings"]["water"]["goalMl"] == 2500
     assert user["progress"]["exercise"]["totalXp"] == 0
-    assert user["desk"] == {"level": 0, "lastMovement": None, "traveled": 0}
+    assert user["desk"] == {"traveled": 0}
 
 
 def test_complete_quest_gives_xp(client):
@@ -44,10 +50,19 @@ def test_wrong_admin_password_is_refused(client):
     assert client.get("/me").json()["role"] == "user"
 
 
-def test_move_desk_adds_distance(client):
-    client.post("/me/desk/move", json={"direction": "up"})
-    res = client.post("/me/desk/move", json={"direction": "down"})
-    assert res.json() == {"level": 0, "lastMovement": "down", "traveled": 0.2}
+def test_desk_movement_adds_distance(client, move_desk):
+    move_desk(700, 1000)
+    assert client.get("/me").json()["desk"]["traveled"] == 0.3
+
+
+def test_report_statistics(client):
+    client.post("/me/quests/table-lat-stretch/complete", json={})
+
+    db = app.dependency_overrides[get_db]()
+    report = asyncio.run(build_report(db))
+    assert report["participationPercent"] == 100
+    assert report["notMovingDesk"] == ["Test User"]
+    assert {"quest": "chest-opener (exercise)", "users": 1} in report["stuckQuests"]
 
 
 NEW_QUEST = {"path": "exercise", "unitId": "reach", "label": "Wall push-ups",
@@ -67,9 +82,9 @@ def test_only_admins_can_edit_quests(client):
     assert client.post("/admin/quests", json=NEW_QUEST).status_code == 403
 
 
-def test_milestone_keeps_its_fact(client):
+def test_admin_can_add_a_stop(client):
     client.post("/admin/login", json={"password": ADMIN_PASSWORD})
-    stop = {"id": "moon", "name": "Moon mission", "distance": 100, "fact": "The Moon drifts away."}
+    stop = {"id": "moon", "name": "Moon mission", "distance": 100}
     assert client.post("/admin/milestones", json=stop).json() == [stop]
     assert client.get("/config").json()["milestones"] == [stop]
 

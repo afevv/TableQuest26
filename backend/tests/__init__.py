@@ -1,1 +1,0 @@
-# Empty on purpose: lets `pytest` find the app folder.

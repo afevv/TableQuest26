@@ -12,7 +12,6 @@ function CounterButton({ label, onClick, disabled, children }) {
   );
 }
 
-// A number with − and + buttons. "name" is only read by screen readers.
 function Counter({ title, name, unit, value, onChange, step, min, max = Infinity }) {
   return (
     <div>

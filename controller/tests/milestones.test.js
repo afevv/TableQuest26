@@ -1,7 +1,12 @@
 import {describe, test, expect} from "vitest"
 
-import {formatDistance, getLastStop, getNextStop, getMilestoneProgress} from "../spaceJourney/milestones.js"
-import {getDaysLeft} from "../spaceJourney/fuelGauge.js"
+import {
+  formatDistance,
+  getDaysLeft,
+  getLastStop,
+  getMilestoneProgress,
+  getNextStop,
+} from "../spaceJourney/milestones.js"
 
 const stops = [
     { name: "Stop A", distance: 10 },
@@ -51,12 +56,10 @@ describe("getMilestoneProgress", () => {
 })
 
 describe("getDaysLeft", () => {
-    test("Is it counting daysLeft correctly for next stop", () => {
+    test("calculates days left and handles missing pace or stop", () => {
         expect(getDaysLeft(90, stops[1], 100)).toBe(10)
         expect(getDaysLeft(90, stops[1], 300)).toBe(4)
-
-        // There is no stops[3], I use it so there is no next stop for it to cauculate ( edge case)
-        expect(getDaysLeft(1000, stops[3], 500)).toBeNull()
+        expect(getDaysLeft(1000, null, 500)).toBeNull()
         expect(getDaysLeft(90, stops[1], 0)).toBeNull()
     })
 })

@@ -35,11 +35,6 @@ function Introduction() {
               <button className={accountButton}>I already have an account</button>
             </SignInButton>
           </Show>
-          <Show when="signed-in">
-            <Link to="/home" className={accountButton}>
-              Go to dashboard
-            </Link>
-          </Show>
         </div>
       </header>
       <main className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 items-center gap-10 px-6 py-10 md:grid-cols-2 md:gap-12 lg:px-12">

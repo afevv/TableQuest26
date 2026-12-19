@@ -37,7 +37,7 @@ pico_sdk_init()
 
 add_executable(Pico Pico.cpp )
 
-pico_generate_pio_header(Pico ${CMAKE_CURRENT_LIST_DIR}/ws2812.pio)
+pico_generate_pio_header(Pico ${CMAKE_CURRENT_LIST_DIR}/drivers/ws2812.pio)
 
 pico_set_program_name(Pico "Pico")
 pico_set_program_version(Pico "0.1")
@@ -53,6 +53,8 @@ target_link_libraries(Pico
 # Add the standard include files to the build
 target_include_directories(Pico PRIVATE
         ${CMAKE_CURRENT_LIST_DIR}
+        ${CMAKE_CURRENT_LIST_DIR}/alerts
+        ${CMAKE_CURRENT_LIST_DIR}/drivers
 )
 
 # Add any user requested libraries

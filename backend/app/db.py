@@ -1,3 +1,5 @@
+"""Opens the MongoDB connection and hands it to each route."""
+
 from typing import Annotated, Any
 
 from fastapi import Depends

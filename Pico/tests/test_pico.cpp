@@ -1,9 +1,9 @@
 #include <cstdio>
 #include <functional>
-#include "../alertsettings.h"
-#include "../welcomealert.h"
-#include "../wateralert.h"
-#include "../questalert.h"
+#include "../alerts/alertsettings.h"
+#include "../alerts/welcomealert.h"
+#include "../alerts/wateralert.h"
+#include "../alerts/questalert.h"
 
 int failures = 0;
 

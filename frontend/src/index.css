@@ -76,6 +76,11 @@
 }
 
 @layer components {
+  /* the blue button used across the app; each button adds its own size */
+  .blue-button {
+    @apply cursor-pointer rounded-xl bg-[#2d6fd6] font-bold text-white shadow-[0_3px_0_#1e4fa3] transition hover:bg-[#235fb8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2d6fd6] disabled:cursor-not-allowed disabled:opacity-40;
+  }
+
   .quest-button {
     @apply cursor-pointer rounded-lg bg-(--accent) px-4 py-2.5 text-sm font-bold text-white transition hover:bg-(--accent-dark) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent) disabled:cursor-default disabled:bg-[#e8edf4] disabled:text-[#566276];
   }

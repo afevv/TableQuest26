@@ -1,9 +1,8 @@
 import guideBook from "../../assets/icons/guide-book.svg";
 import Countdown from "./Countdown";
 
-// The colored box at the top: current quest, countdown and Guide button.
 function QuestBanner({ quests, stage, canOpenGuide, onOpenGuide }) {
-  const { data, nextNode, isUnlocked, isAdmin, alarm } = quests;
+  const { data, nextNode, isUnlocked, isAdmin, alarm, error } = quests;
 
   return (
     <div className="flex items-start justify-between gap-4 rounded-2xl border-b-4 border-(--accent-dark) bg-(--accent) p-5 shadow-lg sm:p-6">
@@ -15,6 +14,11 @@ function QuestBanner({ quests, stage, canOpenGuide, onOpenGuide }) {
           {nextNode?.label ?? "All quests complete"}
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-white/90">{nextNode?.description}</p>
+        {error && (
+          <p role="alert" className="mt-3 rounded-lg bg-white px-3 py-2 text-sm font-bold text-red-600">
+            {error}
+          </p>
+        )}
         {nextNode && !isUnlocked && (
           <p className="mt-3 flex flex-wrap items-center gap-3 text-sm font-bold">
             <span>

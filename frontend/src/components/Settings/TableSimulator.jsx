@@ -1,113 +1,102 @@
 import { useEffect, useState } from "react";
+import ErrorMessage from "../common/ErrorMessage";
 import SettingsCard from "./SettingsCard";
 
 const FALLBACK_LIMITS = { minPositionMm: 680, maxPositionMm: 1320 };
-
-function Indicator({ label, active, danger = false }) {
-  return (
-    <div className="rounded-xl bg-[#171717] px-3 py-2">
-      <p className="text-[11px] font-bold uppercase tracking-wide text-neutral-500">{label}</p>
-      <p className={`mt-1 text-sm font-black ${active ? (danger ? "text-red-400" : "text-emerald-400") : "text-neutral-500"}`}>
-        {active ? "Active" : "Clear"}
-      </p>
-    </div>
-  );
-}
-
-function HeightButton({ label, onClick, disabled, primary = false }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      className={`rounded-xl px-4 py-3 text-sm font-black transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2d6fd6] disabled:cursor-not-allowed disabled:opacity-40 ${
-        primary
-          ? "bg-[#2d6fd6] text-white shadow-[0_3px_0_#1e4fa3] hover:bg-[#235fb8]"
-          : "border border-neutral-600 bg-[#171717] text-white hover:border-[#2d6fd6] hover:bg-[#2d6fd6]/15"
-      }`}
-    >
-      {label}
-    </button>
-  );
-}
 
 function TableSimulator({ backend: { api } }) {
   const [deskInfo, setDeskInfo] = useState(null);
   const [desks, setDesks] = useState([]);
   const [selectedDeskId, setSelectedDeskId] = useState("");
-  const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [targetPosition, setTargetPosition] = useState(FALLBACK_LIMITS.minPositionMm);
 
   async function loadDesk(selectDesk = false) {
-    const result = await api.get("/me/desk");
-    if (result?.detail) {
-      setError(result.detail);
-      return;
+    try {
+      const result = await api.get("/me/desk");
+      setDeskInfo(result);
+      setTargetPosition(Math.round(result.desk?.state?.position_mm ?? FALLBACK_LIMITS.minPositionMm));
+      if (selectDesk) setSelectedDeskId(result.deskId);
+      setError("");
+    } catch (requestError) {
+      setError(requestError.message);
     }
-    setDeskInfo(result);
-    if (selectDesk) setSelectedDeskId(result.deskId);
-    setError("");
-  }
-
-  async function loadDesks() {
-    const result = await api.get("/desks");
-    if (Array.isArray(result)) setDesks(result);
   }
 
   useEffect(() => {
-    loadDesks();
+    api.get("/desks").then(async (deskIds) => {
+      const deskDetails = await Promise.all(deskIds.map(async (deskId) => {
+        try {
+          const result = await api.get(`/desks/${deskId}`);
+          return { id: deskId, name: result.config?.name ?? deskId };
+        } catch {
+          return { id: deskId, name: deskId };
+        }
+      }));
+      setDesks(deskDetails);
+    }).catch((requestError) => setError(requestError.message));
     loadDesk(true);
-    const timer = window.setInterval(loadDesk, 1000);
-    return () => window.clearInterval(timer);
   }, [api]);
 
   const desk = deskInfo?.desk;
   const state = desk?.state;
   const limits = deskInfo?.limits ?? FALLBACK_LIMITS;
   const position = Number(state?.position_mm ?? limits.minPositionMm);
-  const range = limits.maxPositionMm - limits.minPositionMm;
-  const progress = Math.max(0, Math.min(100, ((position - limits.minPositionMm) / range) * 100));
+  const progress = Math.max(
+    0,
+    Math.min(100, ((position - limits.minPositionMm) / (limits.maxPositionMm - limits.minPositionMm)) * 100),
+  );
 
-  async function setPosition(nextPosition) {
-    const target = Math.max(limits.minPositionMm, Math.min(limits.maxPositionMm, nextPosition));
+  // Sends one command to the desk, shows the message and reloads the desk
+  async function sendDeskCommand(url, body, doneMessage) {
     setBusy(true);
     setMessage("");
-    const result = await api.put("/me/desk/position", { positionMm: target });
-    setBusy(false);
-    if (result?.detail) {
-      setError(result.detail);
-      return;
+    setError("");
+    try {
+      await api.put(url, body);
+      setMessage(doneMessage);
+      await loadDesk();
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setBusy(false);
     }
-    setMessage(`Moving to ${target} mm`);
-    await loadDesk();
   }
+
+  const setPosition = (positionMm) =>
+    sendDeskCommand("/me/desk/position", { positionMm }, `Moving to ${positionMm} mm`);
+  const setAntiCollision = (enabled) =>
+    sendDeskCommand("/me/desk/anti-collision", { enabled }, `Anti-collision ${enabled ? "turned on" : "turned off"}`);
+  const setControlMode = (mode) =>
+    sendDeskCommand("/me/desk/control-mode", { mode }, `Desk set to ${mode} mode`);
 
   async function assignDesk() {
     if (!selectedDeskId) return;
-    const result = await api.put("/me/desk-assignment", { deskId: selectedDeskId });
-    if (result?.detail) {
-      setError(result.detail);
-      return;
+    try {
+      await api.put("/me/desk-assignment", { deskId: selectedDeskId });
+      setMessage(`Assigned ${selectedDeskId}`);
+      await loadDesk(true);
+    } catch (requestError) {
+      setError(requestError.message);
     }
-    setMessage(`Assigned ${selectedDeskId}`);
-    await loadDesk(true);
   }
 
   return (
-    <SettingsCard title={desk?.config?.name ?? "Desk simulator"}>
+    <SettingsCard title="Desk simulator">
       <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-neutral-400">{desk?.config?.manufacturer ?? "LINAK / WiFi2BLE"}</p>
+        <p className="text-sm text-neutral-400">{desk?.config?.name ?? "No desk loaded"}</p>
         <button
           type="button"
-          onClick={loadDesk}
+          onClick={() => loadDesk()}
           className="rounded-lg px-3 py-1.5 text-xs font-bold text-[#7fb2ff] hover:bg-[#2d6fd6]/15"
         >
           Refresh
         </button>
       </div>
 
-      <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+      <div className="mt-4 flex flex-wrap gap-2">
         <select
           value={selectedDeskId}
           onChange={(event) => setSelectedDeskId(event.target.value)}
@@ -115,76 +104,119 @@ function TableSimulator({ backend: { api } }) {
           aria-label="Choose a desk"
         >
           <option value="">Choose a desk</option>
-          {desks.map((deskId) => <option key={deskId} value={deskId}>{deskId}</option>)}
+          {desks.map((deskOption) => <option key={deskOption.id} value={deskOption.id}>{deskOption.name} - {deskOption.id}</option>)}
         </select>
         <button
           type="button"
           onClick={assignDesk}
           disabled={busy || !selectedDeskId}
-          className="rounded-xl bg-[#2d6fd6] px-5 py-3 text-sm font-black text-white shadow-[0_3px_0_#1e4fa3] hover:bg-[#235fb8] disabled:cursor-not-allowed disabled:opacity-40"
+          className="blue-button px-4 py-3 text-sm"
         >
-          Assign table
+          Assign
         </button>
       </div>
 
-      {error && <p className="mt-3 rounded-xl bg-red-500/15 px-3 py-2 text-sm text-red-300">{error}</p>}
+      <ErrorMessage className="mt-3">{error}</ErrorMessage>
 
-      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-xl bg-[#171717] px-3 py-2">
+      <div className="mt-4 grid grid-cols-2 gap-3">
+        <div className="rounded-xl bg-[#171717] px-3 py-3">
           <p className="text-[11px] font-bold uppercase tracking-wide text-neutral-500">Height</p>
           <p className="mt-1 text-lg font-black text-white">{Math.round(position)} mm</p>
         </div>
-        <div className="rounded-xl bg-[#171717] px-3 py-2">
-          <p className="text-[11px] font-bold uppercase tracking-wide text-neutral-500">Speed</p>
-          <p className="mt-1 text-lg font-black text-white">{state?.speed_mms ?? 0} mm/s</p>
-        </div>
-        <div className="rounded-xl bg-[#171717] px-3 py-2">
+        <div className="rounded-xl bg-[#171717] px-3 py-3">
           <p className="text-[11px] font-bold uppercase tracking-wide text-neutral-500">Status</p>
           <p className={`mt-1 text-lg font-black ${state?.status === "Normal" ? "text-emerald-400" : "text-red-400"}`}>
             {state?.status ?? "Offline"}
           </p>
         </div>
-        <div className="rounded-xl bg-[#171717] px-3 py-2">
-          <p className="text-[11px] font-bold uppercase tracking-wide text-neutral-500">Range</p>
-          <p className="mt-1 text-lg font-black text-white">{limits.minPositionMm}–{limits.maxPositionMm}</p>
-        </div>
       </div>
 
-      <div className="mt-5">
-        <div className="mb-2 flex justify-between text-xs font-bold text-neutral-400">
-          <span>Lowest</span>
-          <span>{Math.round(progress)}%</span>
-          <span>Highest</span>
-        </div>
-        <div className="h-3 overflow-hidden rounded-full bg-[#171717]">
-          <div className="h-full rounded-full bg-[#2d6fd6] transition-all" style={{ width: `${progress}%` }} />
-        </div>
+      <div className="mt-4 h-3 overflow-hidden rounded-full bg-[#171717]">
+        <div className="h-full rounded-full bg-[#2d6fd6] transition-all" style={{ width: `${progress}%` }} />
       </div>
 
-      <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <HeightButton label="− 100 mm" disabled={busy || position <= limits.minPositionMm} onClick={() => setPosition(position - 100)} primary />
-        <HeightButton label="− 10 mm" disabled={busy || position <= limits.minPositionMm} onClick={() => setPosition(position - 10)} />
-        <HeightButton label="+ 10 mm" disabled={busy || position >= limits.maxPositionMm} onClick={() => setPosition(position + 10)} />
-        <HeightButton label="+ 100 mm" disabled={busy || position >= limits.maxPositionMm} onClick={() => setPosition(position + 100)} primary />
+      <div className="mt-4 rounded-xl bg-[#171717] p-3">
+        <div className="flex items-center justify-between gap-3">
+          <label htmlFor="target-height" className="text-[11px] font-bold uppercase tracking-wide text-neutral-500">Target height</label>
+          <div className="flex items-center gap-2">
+            <input
+              id="target-height"
+              type="number"
+              min={limits.minPositionMm}
+              max={limits.maxPositionMm}
+              value={targetPosition}
+              onChange={(event) => setTargetPosition(Number(event.target.value))}
+              className="w-24 rounded-lg border border-neutral-600 bg-[#222] px-2 py-1 text-right text-sm font-bold text-white outline-none focus:border-[#2d6fd6]"
+            />
+            <span className="text-xs text-neutral-500">mm</span>
+          </div>
+        </div>
+        <input
+          type="range"
+          min={limits.minPositionMm}
+          max={limits.maxPositionMm}
+          value={Math.max(limits.minPositionMm, Math.min(limits.maxPositionMm, targetPosition))}
+          onChange={(event) => setTargetPosition(Number(event.target.value))}
+          className="mt-3 w-full accent-[#2d6fd6]"
+          aria-label="Target desk height"
+        />
+        <button
+          type="button"
+          disabled={busy || targetPosition < limits.minPositionMm || targetPosition > limits.maxPositionMm}
+          onClick={() => setPosition(targetPosition)}
+          className="blue-button mt-3 w-full px-4 py-3 text-sm"
+        >
+          Move to selected height
+        </button>
       </div>
       <div className="mt-2 grid grid-cols-2 gap-2">
-        <HeightButton label="Sit height" disabled={busy} onClick={() => setPosition(limits.minPositionMm)} />
-        <HeightButton label="Stand height" disabled={busy} onClick={() => setPosition(limits.maxPositionMm)} />
+        <button
+          type="button"
+          disabled={busy || position <= limits.minPositionMm}
+          onClick={() => setPosition(limits.minPositionMm)}
+          className="rounded-xl border border-neutral-700 px-3 py-2 text-xs font-bold text-neutral-300 hover:border-[#2d6fd6] disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          Lowest position
+        </button>
+        <button
+          type="button"
+          disabled={busy || position >= limits.maxPositionMm}
+          onClick={() => setPosition(limits.maxPositionMm)}
+          className="rounded-xl border border-neutral-700 px-3 py-2 text-xs font-bold text-neutral-300 hover:border-[#2d6fd6] disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          Highest position
+        </button>
       </div>
-
-      <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Indicator label="Anti-collision" active={state?.isAntiCollision} danger />
-        <Indicator label="Overload up" active={state?.isOverloadProtectionUp} danger />
-        <Indicator label="Overload down" active={state?.isOverloadProtectionDown} danger />
-        <Indicator label="Position lost" active={state?.isPositionLost} danger />
+      <div className="mt-3 flex items-center justify-between rounded-xl bg-[#171717] px-3 py-3">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-wide text-neutral-500">Anti-collision</p>
+          <p className="mt-1 text-sm font-bold text-white">{state?.antiCollisionEnabled === false ? "Off" : "On"}</p>
+        </div>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => setAntiCollision(state?.antiCollisionEnabled === false)}
+          className={`rounded-lg px-3 py-2 text-xs font-black ${state?.antiCollisionEnabled === false ? "bg-emerald-500 text-black" : "border border-red-400/50 text-red-300"} disabled:cursor-not-allowed disabled:opacity-40`}
+        >
+          Turn {state?.antiCollisionEnabled === false ? "on" : "off"}
+        </button>
       </div>
-
-      <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-xs text-neutral-500">
-        <span>Activations: {desk?.usage?.activationsCounter ?? "—"}</span>
-        <span>Sit/stand cycles: {desk?.usage?.sitStandCounter ?? "—"}</span>
+      <div className="mt-3 flex items-center justify-between rounded-xl bg-[#171717] px-3 py-3">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-wide text-neutral-500">Desk control</p>
+          <p className="mt-1 text-sm font-bold text-white">{state?.controlMode === "manual" ? "Manual" : "Simulator"}</p>
+        </div>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => setControlMode(state?.controlMode === "manual" ? "simulated" : "manual")}
+          className={`rounded-lg px-3 py-2 text-xs font-black ${state?.controlMode === "manual" ? "bg-[#2d6fd6] text-white" : "border border-[#2d6fd6]/60 text-[#7fb2ff]"} disabled:cursor-not-allowed disabled:opacity-40`}
+        >
+          {state?.controlMode === "manual" ? "Use simulator" : "Make manual"}
+        </button>
       </div>
       <p aria-live="polite" className="mt-3 text-sm text-neutral-400">
-        {message || "Controls send an explicit height request to the configured desk provider."}
+        {message || "Use Refresh to check the simulator. Controls only send requests when clicked."}
       </p>
     </SettingsCard>
   );

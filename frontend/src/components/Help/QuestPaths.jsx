@@ -1,7 +1,6 @@
 import { Link } from "react-router";
 import { PATH_THEMES } from "../../data/pathThemes";
 
-// The two quest paths, shown in the Home row of the tour.
 function QuestPaths() {
   return (
     <div className="mt-3 flex flex-wrap gap-2">

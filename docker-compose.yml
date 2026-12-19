@@ -10,8 +10,8 @@ services:
 
   backend:
     build:
-      context: ./backend
-      dockerfile: docker/Dockerfile
+      context: .
+      dockerfile: docker/backend.Dockerfile
     env_file: ./backend/.env
     environment:
       DESK_API_URL: http://desk-simulator:8001
@@ -23,7 +23,7 @@ services:
   frontend:
     build:
       context: .
-      dockerfile: frontend/Dockerfile
+      dockerfile: docker/frontend.Dockerfile
     env_file: ./frontend/.env
     ports:
       - "5173:5173"
