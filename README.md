@@ -145,6 +145,7 @@ python simulator\main.py --port 8001
         - `set_admin_password.py` saves the admin password hash.
         - `set_milestones.py` saves the Space Journey stops.
         - `set_social_quests.py` rewrites the social quests and keeps everyone's progress.
+        - `set_desk_quest.py` makes the Low-table squats quest check that the desk was lowered.
     - `tests/` has the backend tests.
     - `requirements.txt` has the Python packages the backend needs. `requirements-dev.txt` adds the testing tools.
 - `controller/` is the website's logic, kept apart from the pages.

@@ -29,13 +29,14 @@ export function useBackend() {
 
   const hasUser = Boolean(user);
 
-  // check the desk height every 3 seconds so space journey sees the movement
+  // check the desk height every 3 seconds so space journey and desk quests see the movement
   useEffect(() => {
     if (!hasUser) return;
     const timer = setInterval(async () => {
       const result = await api.get("/me/desk").catch(() => null);
       if (result?.traveled === undefined) return;
-      setUser((current) => ({ ...current, desk: { ...current.desk, traveled: result.traveled } }));
+      const positionMm = result.desk.state.position_mm;
+      setUser((current) => ({ ...current, desk: { ...current.desk, traveled: result.traveled, positionMm } }));
     }, 3000);
     return () => clearInterval(timer);
   }, [hasUser, api]);

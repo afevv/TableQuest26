@@ -22,16 +22,16 @@ export function useQuestProgress({ api, config, paths, user, setUser, isLoading,
   const isTrophy = nextNode?.kind === "trophy";
   const isUnlocked = isTrophy || alarm.hasRung;
 
+  const needsDesk = Boolean(nextNode?.deskPositionDropMm) && isUnlocked;
+  const deskPosition = user?.desk?.positionMm;
+
+  // The start position is the highest the desk has been since the quest unlocked,
+  // so someone who was sitting can raise the desk first and then lower it.
+  useEffect(() => setDeskStartPosition(null), [nextNode?.id, needsDesk]);
   useEffect(() => {
-    if (!nextNode?.deskPositionDropMm) {
-      setDeskStartPosition(null);
-      return;
-    }
-    api
-      .get("/me/desk")
-      .then((result) => setDeskStartPosition(result.desk.state.position_mm))
-      .catch(() => setDeskStartPosition(null));
-  }, [api, nextNode?.id, nextNode?.deskPositionDropMm]);
+    if (!needsDesk || deskPosition === undefined) return;
+    setDeskStartPosition((highest) => Math.max(highest ?? 0, deskPosition));
+  }, [nextNode?.id, needsDesk, deskPosition]);
 
   function setProgress(newProgress) {
     setUser((current) => ({ ...current, progress: { ...current.progress, [kind]: newProgress } }));
