@@ -3,7 +3,7 @@ import { useAuth, useUser } from "@clerk/react";
 import { createApi } from "./api";
 
 export function useBackend() {
-  const { isSignedIn, getToken } = useAuth();
+  const { isLoaded, isSignedIn, getToken } = useAuth();
   const { user: clerkUser } = useUser();
   const api = useMemo(() => createApi(getToken), [getToken]);
   const [config, setConfig] = useState(null);
@@ -12,7 +12,7 @@ export function useBackend() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!isSignedIn || !clerkUser) return;
+    if (!isLoaded || !isSignedIn || !clerkUser) return;
     const showError = (requestError) => setError(requestError.message);
     api.get("/config").then(setConfig).catch(showError);
     Promise.all([api.get("/paths/exercise"), api.get("/paths/social")])
@@ -25,7 +25,7 @@ export function useBackend() {
       })
       .then(setUser)
       .catch(showError);
-  }, [isSignedIn, clerkUser, api]);
+  }, [isLoaded, isSignedIn, clerkUser, api]);
 
   const hasUser = Boolean(user);
 
